@@ -1,0 +1,74 @@
+% Report Template 02619 Model Predictive Control
+
+\documentclass[a4paper,10pt,openany]{memoir}
+
+% Include all settings
+\input{preamble/setup}
+
+% Define data
+\def\ThYear{2026}
+\def\ThTitleEN{02619 Model Predictive Control}
+\def\ThSubtitleEN{Exam Report}
+
+\def\ThAuthors{Konstantinos Bantos (s253777) \\ Georgios Petropoulos (s253897) \\ Christos Stefanou (s253235) \\ \phantom{text}}
+
+\def\ThSupervisors{
+    John Bagterp Jørgensen, Professor, DTU Compute, DTU
+}
+
+\def\ThDepartment{ \textbf{DTU Compute - Department of Applied Mathematics and Computer Science}\\ Section for Scientific Computing \\ Technical University of Denmark\\ Matematiktorvet, Building 303B\\ 2800 Kgs. Lyngby\\ Denmark}
+
+\def\ThElektroEmail{@2-control.dk}
+\def\ThBeginDate{October 1, 2026}
+\def\ThEndDate{January 4, 2027}
+\def\ThProjectPeriod{\ThBeginDate - \ThEndDate}
+\def\ThECTS{5}
+\def\ThEducation{02619 Model Predictive Control}
+\def\ThField{Scientific Computing, Simulation, Estimation}
+\def\ThClass{None} %{Confidential until October 1st, 2016}
+\def\ThRemarks{None}
+\def\ThCopyrights{None, \ThYear}
+
+\begin{document}
+
+\input{preamble/titlePage}
+
+\frontmatter
+
+\tableofcontents*
+
+%\cleardoublepage
+%\listoffigures
+%\cleardoublepage
+
+\input{tex/preface}
+%\listoftables
+
+\input{tex/abstract}
+\printnomenclature
+
+
+\mainmatter
+
+\input{tex/chapters/Problem1/Problem1}
+\input{tex/chapters/Problem2/Problem2}
+\input{tex/chapters/Problem3/Problem3}
+\input{tex/chapters/Problem4/Problem4}
+\input{tex/chapters/Problem5/Problem5}
+\input{tex/chapters/Problem6/Problem6}
+
+
+\appendix
+\appendixpage
+\input{tex/Appendix/AppendixA/AppendixA}
+
+\backmatter
+
+% Add all cites including unreferenced
+\nocite{*}
+
+\bibliography{ref/mybib}
+\bibliographystyle{kluwer}
+
+
+\end{document}

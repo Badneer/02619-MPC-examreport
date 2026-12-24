@@ -1,0 +1,118 @@
+\chapter{P, PI and PID Control}
+\label{chap:pid}
+
+This chapter considers decentralized feedback control of the two lower tank levels using the nonlinear model developed in Chapter 2. The manipulated variables are the pump flows $F_1$ and $F_2$, while $F_3$ and $F_4$ are unmeasured disturbances. The objective is to maintain $z=[h_1,h_2]^T$ at constant reference levels. P, PI and PID controllers are implemented and compared using the same operating point and simulation conditions.
+
+\section{Input--Output Pairing}
+
+Each pump affects both controlled levels. The flow $F_1$ enters Tank 1 directly through $\gamma_1F_1$ and affects Tank 2 through Tank 4. Similarly, $F_2$ enters Tank 2 directly and affects Tank 1 through Tank 3. The direct paths therefore involve fewer tank dynamics than the cross paths.
+
+To quantify the steady-state interaction, the disturbances are held fixed. At equilibrium, the outlet flows of the lower tanks satisfy
+\begin{equation}
+q_{1,s}=\gamma_1F_{1,s}+(1-\gamma_2)F_{2,s}+F_{3,s},
+\qquad
+q_{2,s}=(1-\gamma_1)F_{1,s}+\gamma_2F_{2,s}+F_{4,s}.
+\end{equation}
+Using $h_{i,s}=q_{i,s}^2/(2ga_i^2)$ gives the steady-state gain matrix
+\begin{equation}
+G_0=\left.\frac{\partial(h_1,h_2)}{\partial(F_1,F_2)}\right|_s
+=
+\begin{bmatrix}
+\dfrac{q_{1,s}\gamma_1}{ga_1^2} & \dfrac{q_{1,s}(1-\gamma_2)}{ga_1^2}\\[8pt]
+\dfrac{q_{2,s}(1-\gamma_1)}{ga_2^2} & \dfrac{q_{2,s}\gamma_2}{ga_2^2}
+\end{bmatrix}.
+\end{equation}
+The relative gain array (RGA) is $\Lambda=G_0\circ(G_0^{-1})^T$, where $\circ$ denotes elementwise multiplication. For this system,
+\begin{equation}
+\Lambda=
+\frac{1}{\gamma_1+\gamma_2-1}
+\begin{bmatrix}
+\gamma_1\gamma_2 & -(1-\gamma_1)(1-\gamma_2)\\
+-(1-\gamma_1)(1-\gamma_2) & \gamma_1\gamma_2
+\end{bmatrix}
+=
+\begin{bmatrix}1.4&-0.4\\-0.4&1.4\end{bmatrix}.
+\end{equation}
+The positive diagonal relative gains support the pairing $F_1\rightarrow h_1$ and $F_2\rightarrow h_2$. The negative off-diagonal entries make the cross pairing unattractive for decentralized control. The diagonal entries differ from unity, indicating that the two loops still interact; this pairing does not decouple the plant or establish closed-loop stability by itself.
+
+\section{Controller Implementation}
+
+\subsection{Operating point and tuning}
+The nominal pump and disturbance flows used in the implementation are
+\begin{equation}
+u_s=\begin{bmatrix}300\\300\end{bmatrix}\,\mathrm{cm^3/s},
+\qquad
+d_s=\begin{bmatrix}20\\20\end{bmatrix}\,\mathrm{cm^3/s}.
+\end{equation}
+With $a_i=1.2272\,\mathrm{cm^2}$, $A_i=380.1327\,\mathrm{cm^2}$ and $g=981\,\mathrm{cm/s^2}$, the corresponding equilibrium levels are
+\begin{equation}
+h_s\approx\begin{bmatrix}28.4621&41.4578&4.0950&6.6333\end{bmatrix}^T\,\mathrm{cm}.
+\end{equation}
+The constant reference is $r=[h_{1,s},h_{2,s}]^T$. At this operating point,
+\begin{equation}
+G_0\approx
+\begin{bmatrix}0.117774&0.058887\\0.094761&0.165831\end{bmatrix}\,\mathrm{s/cm^2}.
+\end{equation}
+The proportional gains are selected as $K_{p,i}=0.5/(G_0)_{ii}$, giving $K_{p,1}\approx4.2454\,\mathrm{cm^2/s}$ and $K_{p,2}\approx3.0151\,\mathrm{cm^2/s}$. The integral times are $T_{I,1}=T_{I,2}=300\,\mathrm{s}$ and the derivative times are $T_{d,1}=T_{d,2}=15\,\mathrm{s}$. These values provide a common baseline for comparison rather than an optimal tuning for each controller.
+
+\subsection{Sampled control laws}
+The controllers use a sampling time $T_s=4\,\mathrm{s}$. For loop $i$, the feedback error is
+\begin{equation}
+e_{i,k}=r_i-y_{i,k}.
+\end{equation}
+Here $y_{i,k}$ is the measured level, whereas $z_{i,k}$ denotes the physical controlled output. The unsaturated pump commands are
+\begin{align}
+F^{\mathrm{raw}}_{i,k}&=F_{i,s}+K_{p,i}e_{i,k} &&\text{(P)},\\
+F^{\mathrm{raw}}_{i,k}&=F_{i,s}+K_{p,i}e_{i,k}+I_{i,k} &&\text{(PI)},\\
+F^{\mathrm{raw}}_{i,k}&=F_{i,s}+K_{p,i}e_{i,k}+I_{i,k}
+-K_{p,i}T_{d,i}\frac{y_{i,k}-y_{i,k-1}}{T_s} &&\text{(PID)}.
+\end{align}
+The nominal flow provides the equilibrium bias. The PID derivative acts on the measurement, avoiding a derivative kick when the reference changes. At the first sample, the derivative contribution is set to zero. The implementation uses an unfiltered backward difference; measurement noise can therefore produce rapid changes in the pump command.
+
+Both pumps are constrained to $0\leq F_{i,k}\leq500\,\mathrm{cm^3/s}$. The applied command is
+\begin{equation}
+F_{i,k}=\min\!\left(500,\max\!\left(0,F^{\mathrm{raw}}_{i,k}\right)\right),
+\end{equation}
+where the numerical limits are expressed in $\mathrm{cm^3/s}$. For PI and PID control, the integral contribution is initialized at zero and updated using back-calculation anti-windup:
+\begin{equation}
+I_{i,k+1}=I_{i,k}+T_s\left[
+\frac{K_{p,i}}{T_{I,i}}e_{i,k}
++\frac{F_{i,k}-F^{\mathrm{raw}}_{i,k}}{T_{t,i}}
+\right],
+\qquad T_{t,i}=\frac{T_{I,i}}{2}=150\,\mathrm{s}.
+\end{equation}
+Here $T_{I,i}$ denotes the integral time of loop $i$. When the command is within its limits, the back-calculation term is zero. During saturation, it adjusts the integrator according to the difference between the applied and requested flow.
+
+\section{Closed-Loop Simulation Setup}
+
+The MATLAB script \texttt{RunPIDControl.m} implements the three controllers around the deterministic nonlinear plant. The pump commands are held constant between sampling instants, and \texttt{ode15s} integrates the mass balances over each sampling interval. Each experiment lasts $3600\,\mathrm{s}$. The baseline comparison uses zero measurement noise and constant reference levels.
+
+\subsection{Initial-condition recovery}
+The initial levels of Tanks 1 and 2 are increased by $2\,\mathrm{cm}$ relative to equilibrium, while Tanks 3 and 4 start at their equilibrium levels:
+\begin{equation}
+h(0)=h_s+\begin{bmatrix}2&2&0&0\end{bmatrix}^T\,\mathrm{cm}.
+\end{equation}
+The disturbances remain at their nominal values. This experiment evaluates recovery from a displaced initial state, including settling behaviour and interaction between the loops. A P controller can return to the nominal equilibrium after an initial-condition perturbation; a permanent offset is not an inevitable consequence of proportional control in this experiment.
+
+\subsection{Disturbance rejection}
+The plant starts at its nominal equilibrium. The disturbance $F_4$ remains at $20\,\mathrm{cm^3/s}$, while $F_3$ is increased temporarily:
+\begin{equation}
+F_3(t)=
+\begin{cases}
+30\,\mathrm{cm^3/s},&300\leq t<900\,\mathrm{s},\\
+20\,\mathrm{cm^3/s},&\text{otherwise}.
+\end{cases}
+\end{equation}
+This change enters Tank 3 and propagates to Tank 1, with further interaction through the feedback loops. Under a sustained disturbance, proportional control generally requires a nonzero error to generate a compensating flow change. Integral action can remove a constant offset if the closed loop is stable and the required equilibrium input is feasible. Because the disturbance here lasts only ten minutes, the response must also be assessed as a transient experiment.
+
+\subsection{Performance assessment}
+The comparison uses the physical tank levels, tracking errors and applied pump flows. Relevant measures include the peak level deviation, recovery time, integral absolute error and control activity. For example, the sampled integral absolute error for loop $i$ can be evaluated as
+
+\begin{equation}
+\mathrm{IAE}_i\approx T_s\sum_{k=0}^{N-1}|r_i-z_{i,k}|,
+\end{equation}
+
+where $N$ is the number of sampling intervals. The response plots and computed metrics are needed to determine whether derivative action improves recovery sufficiently to justify the additional control activity. The zero-noise baseline alone does not establish robustness to the stochastic disturbances and measurement noise introduced in Chapter 2.
+
+% TODO: Insert the verified closed-loop response and pump-flow figures.
+% TODO: Add the numerical performance comparison and discuss the observed results.

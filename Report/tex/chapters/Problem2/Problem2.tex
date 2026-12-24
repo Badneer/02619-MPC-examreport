@@ -1,0 +1,443 @@
+\chapter{Deterministic and Stochastic Nonlinear Modeling}
+
+\section{Deterministic Nonlinear Model}
+
+\subsection{Dymanics of the system}
+The problem supplies that the flow distribution to tanks 1 and 2 from the valves are $\gamma_1 = 0.6$ and $\gamma_2 = 0.7$ respectively. Therefore, the total inlet flow for each tank can be calculated. The following table presents the inlet flows for each tank:
+
+\begin{table}[htbp]
+    \centering
+    \begin{tabular}{|c|l|}
+        \hline
+        \rowcolor{blue!15}
+        \textbf{Tank} & \textbf{Total inlet flow} \\
+        \hline
+        Tank 1 & $q_{1,\mathrm{in}} + q_3 = \gamma_1 F_1 + q_3$ \\
+        \hline
+        Tank 2 & $q_{2,\mathrm{in}} + q_4 = \gamma_2 F_2 + q_4$ \\
+        \hline
+        Tank 3 & $q_{3,\mathrm{in}} + F_3 = (1 - \gamma_2)F_2 + F_3$ \\
+        \hline
+        Tank 4 & $q_{4,\mathrm{in}} + F_4 = (1 - \gamma_1)F_1 + F_4$ \\
+        \hline
+    \end{tabular}
+    \caption{Total inlet flows to the four tanks.}
+    \label{tab:total-inlet-flows}
+\end{table}
+
+Next step is to consider the mass balances that are formed for each tank by simply applying:
+
+$$Accumulation = Inflow - Outflow$$
+
+Taken that we deal with constant water density throughout the system:
+
+$$\frac{dm_i}{dt} = \rho*(\sum \space q_{in} - \sum \space q_{out})$$
+
+The mass balance equations for the four tanks are summarized below:
+
+\begin{table}[htbp]
+    \centering
+    \begin{tabular}{|c|l|}
+        \hline
+        \rowcolor{blue!15}
+        \textbf{Tank} & \textbf{Mass Balance Equation} \\
+        \hline
+        Tank 1 & $\frac{dm_1}{dt} = \rho\left(\gamma_1 F_1 + q_3 - q_1\right)$ \\
+        \hline
+        Tank 2 & $\frac{dm_2}{dt} = \rho\left(\gamma_2 F_2 + q_4 - q_2\right)$ \\
+        \hline
+        Tank 3 & $\frac{dm_3}{dt} = \rho\left((1 - \gamma_2)F_2 + F_3 - q_3\right)$ \\
+        \hline
+        Tank 4 & $\frac{dm_4}{dt} = \rho\left((1 - \gamma_1)F_1 + F_4 - q_4\right)$ \\
+        \hline
+    \end{tabular}
+    \caption{Mass balance equations for the four tanks.}
+    \label{tab:mass-balances}
+\end{table}
+
+It is assumed that there is an ideal  gravity- driven discharge,  we can apply  Toricelli's law to correlate mathematically the flow rate leaving the tank $q_i$ with the change in its water level $h_i$:
+
+\[q_i = \alpha_i*\sqrt{2*g*h_i} = \alpha_i*\sqrt{2*g*\frac{m_i}{\rho*A_i}}
+\label{outlet equation q_i}
+\]
+where:
+\begin{itemize}
+    \item $q_i$: Volumetric outlet flow.
+    \item $a_i$: Cross-sectional area of the outlet.
+    \item $g$: Gravitational acceleration.
+    \item $h_i$: Water level in tank $i$.
+\end{itemize}
+
+Substituting the outlet-flow expressions into the four mass balances gives:
+\[
+\dot{x}(t)=
+\begin{bmatrix}
+\rho\left(
+    \gamma_1F_1+
+    a_3\sqrt{\dfrac{2gm_3}{\rho A_3}}
+    -a_1\sqrt{\dfrac{2gm_1}{\rho A_1}}
+\right)
+\\[12pt]
+\rho\left(
+    \gamma_2F_2+
+    a_4\sqrt{\dfrac{2gm_4}{\rho A_4}}
+    -a_2\sqrt{\dfrac{2gm_2}{\rho A_2}}
+\right)
+\\[12pt]
+\rho\left(
+    (1-\gamma_2)F_2+F_3
+    -a_3\sqrt{\dfrac{2gm_3}{\rho A_3}}
+\right)
+\\[12pt]
+\rho\left(
+    (1-\gamma_1)F_1+F_4
+    -a_4\sqrt{\dfrac{2gm_4}{\rho A_4}}
+\right)
+\end{bmatrix}
+\]
+
+So $\dot x(t)$ can be experssed as a function of the state $x$, manipulated $u$ and disturbance $d$ variables and the parameters $p$:
+
+\[\dot x(t) = f(x(t),u(t),d(t),p)
+    \]
+
+
+\subsection{Sensors (measurement)}
+
+The second step is the formation of a sensor function that is in the form of :
+
+\[y(t) = g(x(t),p)
+    \]
+Qualitatively, the g function expresses the measurement variable y, which are the two bottom tanks (1 and 2), as a function of the state variabe x, which is the mass of the water in each tank. From chapter 1:
+
+\[y(t)  = \begin{bmatrix}
+h_1(t) \\
+h_2(t)\\ 
+\end{bmatrix} = 
+\begin{bmatrix}
+\frac{m_1(t)}{\rho*A_1} \\
+\frac{m_2(t)}{\rho*A_2}\\ 
+\end{bmatrix} 
+= g(x(t),p) 
+\]
+
+\subsection{Output}
+
+The output of the system is denoted as z and it was already defined from chapter 1 to be:
+
+\[z(t)  = y(t) =  \begin{bmatrix}
+h_1(t) \\
+h_2(t)\\ 
+\end{bmatrix} = \begin{bmatrix}
+\frac{m_1(t)}{\rho*A_1} \\
+\frac{m_2(t)}{\rho*A_2}\\ 
+\end{bmatrix} 
+= h(x(t),p)
+\]
+
+In the specific problem the main objective is to control the water levels of tanks 1 and 2 which are also the measured variables.
+
+
+
+\section{Stochastic Nonlinear Model}
+
+The stochastic non-linear model is based on the same mass balance developed on Problem 2.1 . 
+The main difference is the disturbance variables $F_3$ and $F_4$ are assumed random as piecewise - costants stochastic processes. That can be elaborated as their values remain constant for a specific time interval and then are replaced with another set of random values for the new interval.
+
+$$\mathbf{d}(t)=\mathbf{d}_k,\qquad t_k\leq t<t_{k+1}$$
+
+where we have:
+
+\[ d_k = \begin{bmatrix}
+    F_{3,k}\\
+    F_{4,k}
+\end{bmatrix}
+    \]
+
+The vector of the disturbances includes two unmeasured flow rates $F_{3}$ and $F_{4}$. Every new vector produced $\mathbf{d}_{k}$ follows a normal distribution with a specified mean and variance.
+
+$${d}_k=\bar{\mathbf d}+\mathbf{L}_d\boldsymbol{\xi}_k,\qquad\boldsymbol{\xi}_k\sim\mathcal N(\mathbf0,\mathbf I)$$
+
+where we have:
+
+$$\bar{d} = \begin{bmatrix}
+    20 \\ 
+    20
+\end{bmatrix} [cm^3/s]
+    $$
+
+$$Q_d=\begin{bmatrix}25&0\\0&25\end{bmatrix}\;(\mathrm{cm^3/s})^2$$
+
+\subsection{Dynamics of the system}
+
+The stochastic non-linear model has its basis on the mass balance equations as mentioned earlier with the addition of the disturbances whch this time are not a fixed value but intervally fixed values whereas:
+
+\[
+\dot{x}(t)=f(x(t),u(t),d_k,p),
+\qquad t_k\leq t<t_{k+1}
+\]
+
+In every time interval, the vector $d_k$ stays fixed. When the time interval lapses, another vector of random disturbances is generated following normal distribution. The simulation was executed with a specified time interval and sampling time to be respectively:
+
+\[
+\begin{aligned}
+    T_d &= 20\,\mathrm{s} \\[1em]
+    T_s &= 4\,\mathrm{s}
+\end{aligned}
+\]
+
+
+
+
+
+\subsection{Sensors (Measurement)}
+
+The stochastic model is taking into consideration the uncertainty of the sensros, in contrast to the deterministic one where it was assumed that there was no nmeasurement noise. The sensors of the two tanks measure the height with the addition of a stochastic noise:
+
+
+\begin{equation}
+    y(t_k) = g(x(t_k),p) + v_k
+\end{equation}
+
+where $v_k$ represents the measurement noise,
+assuming that it follows a normal distribution and an idnependant standard deviation of $\sigma_y = 0.1 cm$ for each sensor:  
+
+\begin{equation}
+    v_k \sim \mathcal{N}(0,R_{vv})
+\end{equation}
+
+The measuremnt noise covariance matrix is defined as:
+
+\begin{equation}
+    R_{vv} =
+    \begin{bmatrix}
+        0.01 & 0 \\
+        0 & 0.01
+    \end{bmatrix}
+    \quad [\mathrm{cm}^2]
+\end{equation}
+
+By substituiting the, the measuremnt vector from the sensors becomes:
+
+\begin{equation}
+    y(t_k) =
+    \begin{bmatrix}
+        \dfrac{m_1(t_k)}{\rho A_1} \\
+        \dfrac{m_2(t_k)}{\rho A_2}
+    \end{bmatrix}
+    +
+    \begin{bmatrix}
+        v_{1,k} \\
+        v_{2,k}
+    \end{bmatrix}
+\end{equation}
+
+
+\subsection{Output}
+For the controlled outputs of the stochastic model, we have exactly the same expressions as it was for the deterministic model. As aforementioned, the noise is added to the sensor measurement which implies that the physical output does not get directly affected:
+
+\begin{equation}
+    z(t) = h(x(t),p) =
+    \begin{bmatrix}
+        \dfrac{m_1(t)}{\rho A_1} \\
+        \dfrac{m_2(t)}{\rho A_2}
+    \end{bmatrix}
+\end{equation}
+
+
+
+
+
+
+\section{Stochastic Nonlinear Model (SDE)}
+
+
+In 2.2 we tackled the stochastic model with an immediate change in the meaurement at a specific point of time (time intervals), at this chapter the Ornstein--Uhlenbeck (OU) process is applied.
+This selection was made to allow stochastic fluctuations to the system around a mean value as the baseline. In contrast with the Browinia motion, the OU enables mean reversion and finite stationary variance, which is the most appropriate model for flow disturbances around their nominal values. 
+
+\subsection{Dynamics of the System}
+
+The mass balances stay the same as in 2.1 . 
+However, the disturbances $F_3$ and $F_4$ are expressed dynamic stochastic variables.
+Therefore, we get:
+\begin{equation}
+x(t)=
+\begin{bmatrix}
+m_1(t)\\
+m_2(t)\\
+m_3(t)\\
+m_4(t)\\
+F_3(t)\\
+F_4(t)
+\end{bmatrix}
+\end{equation}
+
+The stochastic model is expressed as:
+\begin{equation}
+dx(t)=f(x(t),u(t),p)\,dt
++\sigma(x(t),u(t),p)\,d\omega(t)
+\end{equation}
+
+where $f$ is the drift function,
+$\sigma$ is the diffusion matrix and $\omega$ is the vector of two independant Wiener functions.
+
+The disturbaces are following the Ornstein--Uhlenbeck process
+:
+
+\begin{equation}
+dF_i(t)=a_{d,i}
+\left(\bar{F}_i-F_i(t)\right)\,dt
++\sigma_{F_i}\,d\omega_i(t),
+\qquad i=3,4
+\end{equation}
+
+This process means basically that if :
+
+
+\begin{itemize}
+    \item $F_3 > \bar{F}_3 \implies \text{drift} < 0 \implies F_3 \downarrow$.
+    \item $F_3 < \bar{F}_3 \implies \text{drift} > 0 \implies F_3 \uparrow$.
+\end{itemize}
+
+The mean values are kept fixed and the stationary standard deviation is equal to 2.2.
+The mean-reversion  rate is at $1/60 s^{-1}$, which aligns with the characteristic time 60 s.
+
+\begin{equation}
+\bar d=
+\begin{bmatrix}20\\20\end{bmatrix}
+\ \mathrm{cm^3/s},
+\qquad
+a_d=
+\begin{bmatrix}1/60\\1/60\end{bmatrix}
+\ \mathrm{s^{-1}}
+\end{equation}
+
+
+% Ο συντελεστής diffusion υπολογίζεται ώστε
+% η stationary standard deviation να είναι
+% 5 cm^3/s για κάθε διαταραχή.
+
+\begin{equation}
+\sigma_{F_i}
+=s_{F_i}\sqrt{2a_{d,i}},
+\qquad
+s_{F_i}=5\ \mathrm{cm^3/s}
+\end{equation}
+
+\begin{equation}
+\sigma_{F_3}=\sigma_{F_4}
+=5\sqrt{\frac{2}{60}}
+\approx 0.9129
+\ \mathrm{cm^3/s^{3/2}}
+\end{equation}
+
+
+The drift function includes the four mass balances from 2.1 and two extra expressions for trh disturbances. The mass balances are defined as $f_m$:
+
+
+\begin{equation}
+f(x,u,p)=
+\begin{bmatrix}
+f_m(x_{1:4},u,d,p)\\
+a_{d,3}(\bar F_3-F_3)\\
+a_{d,4}(\bar F_4-F_4)
+\end{bmatrix},
+\qquad
+d=
+\begin{bmatrix}F_3\\F_4\end{bmatrix}
+\end{equation}
+
+The diffusion matrix includes the stochastic term for only the two disturbnaces therefroe we get:
+
+\begin{equation}
+\sigma=
+\begin{bmatrix}
+0&0\\
+0&0\\
+0&0\\
+0&0\\
+\sigma_{F_3}&0\\
+0&\sigma_{F_4}
+\end{bmatrix}
+\end{equation}
+
+% Για την αριθμητική προσομοίωση χρησιμοποιείται
+% η μέθοδος Euler--Maruyama (explicit-explicit).
+% Αυτή αποτελεί επέκταση της explicit Euler
+% για στοχαστικές διαφορικές εξισώσεις.
+
+\begin{equation}
+x_{k+1}=x_k+f(x_k,u_k,p)\Delta t
++\sigma\Delta\omega_k
+\end{equation}
+
+\begin{equation}
+\Delta\omega_k\sim
+\mathcal{N}(0,I\Delta t)
+\end{equation}
+
+% Χρησιμοποιούμε integration step 0.25 s,
+% measurement sampling time 4 s και
+% συνολική διάρκεια προσομοίωσης 1200 s.
+% Πραγματοποιούνται 5 stochastic realizations
+% για τη μελέτη διαφορετικών τυχαίων διαδρομών.
+
+\subsection{Sensors (Measurements)}
+
+% Το μοντέλο των αισθητήρων παραμένει ίδιο
+% με το 2.2. Οι μετρούμενες μεταβλητές
+% είναι οι στάθμες στις δεξαμενές 1 και 2.
+% Προστίθεται ανεξάρτητος Gaussian noise
+% με μηδενική μέση τιμή.
+
+\begin{equation}
+y(t_k)=g(x(t_k),p)+v_k
+\end{equation}
+
+\begin{equation}
+v_k\sim\mathcal{N}(0,R_{vv}),
+\qquad
+R_{vv}=
+\begin{bmatrix}
+0.01&0\\
+0&0.01
+\end{bmatrix}
+\ \mathrm{cm^2}
+\end{equation}
+
+% Η τυπική απόκλιση του θορύβου είναι
+% 0.1 cm για κάθε αισθητήρα.
+% Επειδή οι διαταραχές F3 και F4 δεν
+% μετρώνται απευθείας, η συνάρτηση
+% αισθητήρων εξαρτάται μόνο από τις
+% μάζες των δύο κάτω δεξαμενών.
+
+\begin{equation}
+y(t_k)=
+\begin{bmatrix}
+\dfrac{m_1(t_k)}{\rho A_1}\\
+\dfrac{m_2(t_k)}{\rho A_2}
+\end{bmatrix}
++v_k
+\end{equation}
+
+\subsection{Outputs}
+
+% Οι ελεγχόμενες έξοδοι παραμένουν οι
+% πραγματικές στάθμες των δεξαμενών 1 και 2.
+% Σε αντίθεση με τις μετρήσεις, δεν
+% περιλαμβάνουν measurement noise.
+
+\begin{equation}
+z(t)=h(x(t),p)=
+\begin{bmatrix}
+\dfrac{m_1(t)}{\rho A_1}\\
+\dfrac{m_2(t)}{\rho A_2}
+\end{bmatrix}
+\end{equation}
+
+% Οι πραγματικές στάθμες επηρεάζονται από
+% τις στοχαστικές διαταραχές μέσω της
+% δυναμικής του συστήματος, ενώ ο
+% measurement noise επηρεάζει μόνο
+% τις τιμές που λαμβάνουν οι αισθητήρες.

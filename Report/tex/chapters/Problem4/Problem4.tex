@@ -1,0 +1,483 @@
+\chapter{Nonlinear Simulation- Step Responses}
+
+
+\section{Deterministic step responses}
+
+The deterministic steps responses were generated using the deterministic model from problem 2.1 .
+Each simulation started from the steady-state values with nominal flows $F_{1,s} = F_{2,s} =300 cm^3/s$ and a constant disturbance flows at $F_3 = F_4 = 20 cm^3/s$.
+
+Three positive steps  of a 10\% ,a 25\% and a 50\% were performed at $t = 300s$ for each pump. The overall simulation time was 60 min.
+
+\begin{table}[htbp]
+    \centering
+    \begin{tabular}{|c|c|c|}
+        \hline
+        \rowcolor{blue!15}
+        \textbf{Step size} & \textbf{Flow increase [$\mathrm{cm^3/s}$]} & \textbf{Flow of the stepped pump [$\mathrm{cm^3/s}$]} \\
+        \hline
+        $+10\%$ & $30$ & $330$ \\
+        \hline
+        $+25\%$ & $75$ & $375$ \\
+        \hline
+        $+50\%$ & $150$ & $450$ \\
+        \hline
+    \end{tabular}
+    \caption{Flow increases and resulting pump flows for each step.}
+    \label{tab:deterministic-step-sizes}
+
+
+\end{table}
+
+\FloatBarrier
+
+
+ 
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.5\textwidth]{figures/Problem4/4.1/Nonlinear step responses F1.png}
+    \caption{Deterministic responses of $h_1$ and $h_2$ to $+10\%$, $+25\%$, and $+50\%$ steps in $F_1$, with $F_2$ held at $300\,\mathrm{cm^3/s}$.}
+    \label{fig:deterministic-responses-h1-h2-f1}
+\end{figure}
+
+\FloatBarrier
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.5\textwidth]{figures/Problem4/4.1/Nonlinear step responses F2.png}
+    \caption{Deterministic responses of $h_1$ and $h_2$ to $+10\%$, $+25\%$, and $+50\%$ steps in $F_2$, with $F_1$ held at $300\,\mathrm{cm^3/s}$.}
+    \label{fig:deterministic-responses-h1-h2-f2}
+\end{figure}
+
+\FloatBarrier
+
+
+
+
+\autoref{fig:deterministic-responses-h1-h2-f1} and \autoref{fig:deterministic-responses-h1-h2-f2} show that increasing either pump flow raises both lower-tank levels. For a step in $(F_1)$, $h_1$ starts rising immediately because tank 1 receives part of the increased pump flow directly. The response of $h_2$ builds up more gradually because the effect of $F_1$ reaches tank 2 through tank 4. For a step in $F_2$, $h_2$ responds directly, and the effect on $h_1$ passes through tank 3. Larger steps produce larger steady-state level changes in all four input–output channels.
+
+
+\section{Stochastic step responses}
+
+The six step experiments from Section 4.1 were repeated with process and measurement noise. Positive steps of $10\%$, $25\%$, and $50\%$ were applied to each pump separately at $t=300\,\mathrm{s}$, while the other pump remained at its nominal flow. Each simulation lasted $60\,\mathrm{min}$, with both lower-tank levels sampled every $T_s=4\,\mathrm{s}$.
+
+Process noise was introduced through the unmeasured inflows $F_3$ and $F_4$. At the start of each sampling interval, independent Gaussian perturbations were added to their nominal values of $20\,\mathrm{cm^3/s}$. The resulting flows were clipped at zero and held constant over the interval. These disturbances entered the nonlinear mass balances and therefore affected the actual tank levels. Independent Gaussian measurement noise was added to the two sampled levels to obtain the simulated sensor readings.
+
+\begin{table}[htbp]
+    \centering
+    \begin{tabular}{|c|p{5cm}|p{5cm}|}
+        \hline
+        \rowcolor{blue!15}
+        \textbf{Scenario} & \textbf{Process noise SD per inflow, $\sigma_F$ [$\mathrm{cm^3/s}$]} & \textbf{Measurement noise SD per sensor, $\sigma_y$ [cm]} \\
+        \hline
+        Low & 1 & 0.02 \\
+        \hline
+        Medium & 5 & 0.10 \\
+        \hline
+        High & 10 & 0.20 \\
+        \hline
+    \end{tabular}
+    \caption{Noise levels used in the stochastic step-response simulations.}
+    \label{tab:stochastic-noise-scenarios}
+\end{table}
+
+\FloatBarrier
+
+The process noise standard deviations in the table refer to the Gaussian perturbations before clipping. Within each noise scenario, the same process and measurement noise sequences were reused across the six experiments so that the responses could be compared under the same noise realization.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/Problem4/4.2/High noise F1.png}
+        \caption{Step in $F_1$.}
+        \label{fig:stochastic-high-f1}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/Problem4/4.2/High noise F2.png}
+        \caption{Step in $F_2$.}
+        \label{fig:stochastic-high-f2}
+    \end{subfigure}
+    \caption{Noisy tank-level responses under the high-noise scenario.}
+    \label{fig:stochastic-high-pair}
+\end{figure}
+\FloatBarrier
+
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/Problem4/4.2/Medium noise F1.png}
+        \caption{Step in $F_1$.}
+        \label{fig:stochastic-medium-f1}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/Problem4/4.2/Medium noise F2.png}
+        \caption{Step in $F_2$.}
+        \label{fig:stochastic-medium-f2}
+    \end{subfigure}
+    \caption{Noisy tank-level responses under the medium-noise scenario.}
+    \label{fig:stochastic-medium-pair}
+\end{figure}
+\FloatBarrier
+
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/Problem4/4.2/Low noise F1.png}
+        \caption{Step in $F_1$.}
+        \label{fig:stochastic-low-f1}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/Problem4/4.2/Low noise F2.png}
+        \caption{Step in $F_2$.}
+        \label{fig:stochastic-low-f2}
+    \end{subfigure}
+    \caption{Noisy tank-level responses under the low-noise scenario.}
+    \label{fig:stochastic-low-pair}
+\end{figure}
+\FloatBarrier
+
+As the noise level increases, fluctuations become more pronounced both before the step and around the final level. For a given noise scenario, the +10\% step produces the smallest level change and is therefore the most sensitive to noise relative to the size of the response. This is particularly relevant for the cross-coupling channels, where the response also builds up more gradually as the flow change propagates through an upper tank.
+
+\section{Normalized steps}
+\label{sec:normalized_step_responses}
+
+The deterministic and stochastic step responses were normalized by
+subtracting the nominal steady-state level and dividing by the applied
+change in pump flow. For the response of level $h_i$ to a step in pump
+flow $F_j$, the normalized response is
+\begin{equation}
+    S_{ij}(t) = \frac{y_i(t)-h_{i,s}}{\Delta F_j},
+    \qquad
+    \Delta F_j = \alpha F_{j,s},
+    \qquad
+    \alpha \in \{0.10,\,0.25,\,0.50\}.
+    \label{eq:normalized_step_response}
+\end{equation}
+
+Here, $y_i(t)$ denotes the simulated level in the deterministic
+experiments and the simulated sensor reading in the stochastic
+experiments. The nominal levels were $h_{1,s}=28.46\,\mathrm{cm}$
+and $h_{2,s}=41.46\,\mathrm{cm}$ in all experiments. The normalized
+responses have units of $\mathrm{cm}/(\mathrm{cm^3/s})$, so the three
+step sizes can be compared on a common scale.
+
+For a linear system at a fixed operating point, the normalized
+responses of a given input--output channel would coincide for all
+three step sizes. \autoref{tab:normalized_step_gains} shows that
+the steady-state value of the normalized deterministic response
+increases with step size in all four channels.
+
+\FloatBarrier
+
+\begin{table}[htbp]
+    \centering
+    \caption{Steady-state gains from the normalized deterministic step
+    responses, in $\mathrm{cm}/(\mathrm{cm^3/s})$.}
+    \label{tab:normalized_step_gains}
+    \begin{tabular}{|l|c|c|c|}
+        \hline
+        \rowcolor{blue!15}
+        \textbf{Pump-to-level channel} & \textbf{+10\%} & \textbf{+25\%} & \textbf{+50\%} \\
+        \hline
+        $F_1 \to h_1$ & 0.1214 & 0.1269 & 0.1360 \\
+        \hline
+        $F_2 \to h_1$ & 0.0598 & 0.0612 & 0.0635 \\
+        \hline
+        $F_1 \to h_2$ & 0.0964 & 0.0988 & 0.1029 \\
+        \hline
+        $F_2 \to h_2$ & 0.1708 & 0.1783 & 0.1907 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\FloatBarrier
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/Problem4/4.3/Norm F1.png}
+        \caption{Steps in $F_1$.}
+        \label{fig:normalized-deterministic-f1}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/Problem4/4.3/Norm F2.png}
+        \caption{Steps in $F_2$.}
+        \label{fig:normalized-deterministic-f2}
+    \end{subfigure}
+    \caption{Normalized step responses under the deterministic scenario.}
+    \label{fig:normalized-deterministic-pair}
+\end{figure}
+\FloatBarrier
+
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/Problem4/4.3/Low noise norm F1.png}
+        \caption{Steps in $F_1$.}
+        \label{fig:normalized-low-f1}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/Problem4/4.3/Low noise norm F2.png}
+        \caption{Steps in $F_2$.}
+        \label{fig:normalized-low-f2}
+    \end{subfigure}
+    \caption{Normalized step responses under the low-noise scenario.}
+    \label{fig:normalized-low-pair}
+\end{figure}
+\FloatBarrier
+
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/Problem4/4.3/Medium noise norm F1.png}
+        \caption{Steps in $F_1$.}
+        \label{fig:normalized-medium-f1}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/Problem4/4.3/Medium noise norm F2.png}
+        \caption{Steps in $F_2$.}
+        \label{fig:normalized-medium-f2}
+    \end{subfigure}
+    \caption{Normalized step responses under the medium-noise scenario.}
+    \label{fig:normalized-medium-pair}
+\end{figure}
+\FloatBarrier
+
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/Problem4/4.3/High noise norm F1.png}
+        \caption{Steps in $F_1$.}
+        \label{fig:normalized-high-f1}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/Problem4/4.3/High noise norm F2.png}
+        \caption{Steps in $F_2$.}
+        \label{fig:normalized-high-f2}
+    \end{subfigure}
+    \caption{Normalized step responses under the high-noise scenario.}
+    \label{fig:normalized-high-pair}
+\end{figure}
+\FloatBarrier
+
+\section{Transfer function identification}
+
+The normalized step responses from \autoref{sec:normalized_step_responses}
+were used to identify a continuous-time transfer function matrix relating
+pump-flow deviations to lower-tank level deviations. The gain and the
+$63.2\%$ response time were estimated for each input--output channel,
+step size, and noise scenario. The deterministic $+10\%$ responses
+were selected to construct the reference model near the nominal
+operating point.
+
+\paragraph{Steady-state gain.}
+For each normalized response $S_{ij}(t)$, the baseline
+$\overline{S}_{ij,\mathrm{pre}}$ was calculated from the samples before
+the step at $t_{\mathrm{step}}=300\,\mathrm{s}$. The final value
+$\overline{S}_{ij,\mathrm{ss}}$ was estimated by averaging the last
+five minutes of the simulation. The gain was calculated as
+\begin{equation}
+    K_{ij} =
+    \overline{S}_{ij,\mathrm{ss}}
+    - \overline{S}_{ij,\mathrm{pre}}.
+    \label{eq:identified_step_gain}
+\end{equation}
+
+\paragraph{Direct channels.}
+The direct channels $F_1 \to h_1$ and $F_2 \to h_2$ were represented
+by first-order transfer functions,
+\begin{equation}
+    G_{ii}(s) = \frac{K_{ii}}{\tau_{ii}s+1},
+    \qquad i \in \{1,2\}.
+    \label{eq:identified_direct_channels}
+\end{equation}
+The time constant was estimated from the first crossing of the level
+$\overline{S}_{ii,\mathrm{pre}}+0.632K_{ii}$ after the step.
+Linear interpolation between adjacent samples was used to estimate the
+crossing time $t_{63.2}$, giving $\tau_{ii}=t_{63.2}-t_{\mathrm{step}}$.
+
+\paragraph{Cross-coupling channels.}
+The effect of $F_2$ on $h_1$ passes through tank~3, and the effect of
+$F_1$ on $h_2$ passes through tank~4. Each cross-coupling channel was
+therefore represented by two first-order factors in series,
+\begin{equation}
+    G_{ij}(s) =
+    \frac{K_{ij}}
+    {(\tau_{ij,a}s+1)(\tau_{ij,b}s+1)},
+    \qquad i \ne j.
+    \label{eq:identified_cross_channels}
+\end{equation}
+The gain was fixed at the value from
+\autoref{eq:identified_step_gain}. The two time constants were
+estimated with MATLAB's \texttt{fminsearch} by minimizing the sum of
+squared differences between the model step response and the
+baseline-corrected normalized response over the post-step samples.
+The optimization was performed in logarithmic coordinates to ensure
+positive time constants. The $63.2\%$ response time was used to
+initialize the fit.
+
+
+The deterministic $+10\%$ step experiments yielded the following
+continuous-time transfer function matrix in deviation variables:
+\begin{equation}
+    G(s) =
+    \begin{bmatrix}
+        \dfrac{0.121429}{77.93s+1}
+        &
+        \dfrac{0.059801}{(28.41s+1)(77.68s+1)}
+        \\[8pt]
+        \dfrac{0.096385}{(36.09s+1)(94.18s+1)}
+        &
+        \dfrac{0.170806}{93.87s+1}
+    \end{bmatrix}.
+    \label{eq:identified_transfer_function_matrix}
+\end{equation}
+The input--output relationship is $\Delta Y(s)=G(s)\Delta U(s)$,
+where $\Delta U(s)$ contains the deviations in pump flows $F_1$
+and $F_2$, and $\Delta Y(s)$ contains the deviations in the measured
+levels $h_1$ and $h_2$. The time constants are expressed in seconds.
+
+\section{Model Accuracy and Requirements of a Step Experiment}
+\label{sec:model_accuracy_step_requirements}
+
+\subsection{Accuracy of the identified model}
+
+The identified model in \autoref{eq:identified_transfer_function_matrix}
+was compared with the baseline-corrected normalized responses from the
+deterministic $+10\%$ experiments. In \texttt{Run44.m}, the comparison
+uses all post-step samples, from $t=300\,\mathrm{s}$ to
+$t=3600\,\mathrm{s}$, with a sampling time of $4\,\mathrm{s}$.
+For each channel, let $s_n$ denote the nonlinear normalized response
+after subtracting its pre-step mean, and let $\widehat{s}_n$ denote
+the unit-step response of the identified transfer function at the
+same time after the step. The code evaluates
+\begin{equation}
+    \mathrm{RMSE}_{ij}=
+    \sqrt{\frac{1}{N_p}\sum_{n=1}^{N_p}
+    (s_n-\widehat{s}_n)^2},
+\end{equation}
+and
+\begin{equation}
+    \mathrm{Fit}_{ij}=100\left(
+    1-\frac{\lVert s-\widehat{s}\rVert_2}
+    {\lVert s-\overline{s}\mathbf{1}\rVert_2}
+    \right)\%,
+\end{equation}
+where $N_p=826$ is the number of post-step samples and
+$\overline{s}$ is their mean. This fit measure compares the residual
+norm with the variation of the nonlinear response about its mean;
+it is not the coefficient of determination $R^2$.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Accuracy of deterministic $+10\%$ responses. RMSE is in $\mathrm{cm}/(\mathrm{cm^3/s})$.}
+    \label{tab:identified_model_accuracy}
+    \begin{tabular}{|c|c|c|}
+        \hline
+        \rowcolor{blue!15}
+        \textbf{Channel} & \textbf{RMSE} & \textbf{Fit [\%]} \\
+        \hline
+        $F_1\to h_1$ & $4.8134\times10^{-5}$ & 99.6352 \\
+        \hline
+        $F_2\to h_1$ & $9.3255\times10^{-6}$ & 99.8860 \\
+        \hline
+        $F_1\to h_2$ & $1.8349\times10^{-5}$ & 99.8735 \\
+        \hline
+        $F_2\to h_2$ & $7.3683\times10^{-5}$ & 99.6349 \\
+        \hline
+    \end{tabular}
+\end{table}
+\FloatBarrier
+
+The fits exceed $99.63\%$ in all four channels. Thus, the selected
+first-order direct paths and second-order cross paths reproduce
+these nonlinear step responses closely. However, these are the same
+responses used to estimate the model parameters. The comparison is
+an assessment of the identification fit, rather than independent
+validation on a new input sequence. In addition, the metrics include
+a long settled portion of the response, so they should be considered
+together with the transient-response plots produced by the code.
+
+\subsection{Effect of step size and noise}
+
+The model is a local approximation around the nominal operating
+point. \autoref{tab:normalized_step_gains} shows that the normalized
+steady-state gains increase with step size. Relative to the $+10\%$
+experiments, the $+50\%$ gains increase by approximately $12.0\%$
+for $F_1\to h_1$, $6.1\%$ for $F_2\to h_1$, $6.7\%$ for
+$F_1\to h_2$, and $11.7\%$ for $F_2\to h_2$. Consequently,
+the fixed model identified from $+10\%$ steps underestimates the
+steady-state changes associated with the larger positive steps.
+The estimated direct-channel time constants also increase, from
+$77.93$ to $90.86\,\mathrm{s}$ for $F_1\to h_1$ and from
+$93.87$ to $108.97\,\mathrm{s}$ for $F_2\to h_2$.
+
+\texttt{Run44.m} estimates gains and $63.2\%$ crossing times for
+all three step sizes and all noise scenarios, but constructs the
+transfer function matrix and computes the reported fit metrics only
+for the deterministic $+10\%$ case. The two time constants of each
+cross path are fitted only for that reference case; a cross-path
+$63.2\%$ crossing time is not an individual pole time constant.
+No independent noisy-data fit score is computed by this script.
+
+Normalization divides the noise contribution by $\Delta F_j$.
+Small steps therefore give a more local model but are more sensitive
+to noise relative to the response amplitude. Averaging the pre-step
+samples and the final five minutes reduces fluctuations in the gain
+estimate. The first-crossing rule used for the characteristic time,
+however, can be affected by an early noise excursion; the code does
+not smooth the data before detecting this crossing. Also,
+\texttt{Run42.m} clips negative disturbance flows to zero. In the
+high-noise case this changes the disturbance distribution and its
+mean relative to the Gaussian perturbations before clipping.
+
+\subsection{Requirements of the step experiments}
+
+The implemented experiments start from the nominal equilibrium and
+step one pump at a time while holding the other pump fixed. This
+allows the two columns of the transfer function matrix to be
+identified separately. The deterministic disturbances are fixed,
+and the stochastic comparisons reuse the same noise sequences
+across the step experiments within each noise scenario. This
+reduces differences caused by the particular noise realization,
+but does not provide an ensemble estimate of parameter uncertainty.
+
+A useful experiment requires a stable pre-step baseline, a known
+input change and sufficient time after the step to estimate the
+final level. Here, the step is applied after five minutes, the
+post-step record lasts $55\,\mathrm{min}$, and the final five minutes
+are averaged for the gain estimate. The $4\,\mathrm{s}$ sampling
+interval resolves the time constants of the reference model,
+including the shortest fitted time constant of about
+$28.4\,\mathrm{s}$. The step amplitude must be large enough to
+separate the response from noise while remaining small enough for
+a local linear approximation to be useful and within the physical
+operating limits. Testing the identified model on a separate input
+sequence or operating point would be needed to assess its predictive
+accuracy beyond the experiments used for identification.

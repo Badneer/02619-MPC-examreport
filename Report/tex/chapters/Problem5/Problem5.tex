@@ -1,0 +1,306 @@
+\chapter{Linearization and Discretization}
+\label{chap:linearization_discretization}
+
+This chapter derives linear models from the three nonlinear models in Chapter 2 and compares them with the step-response model from Chapter 4. All linear models describe deviations from a specified equilibrium, rather than absolute masses, levels and flows.
+
+\section{Continuous-Time Linearized Models}
+\label{sec:continuous_linearization}
+
+\subsection{Operating points}
+
+The nominal pump flows are $u_s=[300,300]^T\,\mathrm{cm^3/s}$. Following the Problem 2 scripts, the deterministic model is linearized at $d_s=[0,0]^T\,\mathrm{cm^3/s}$, whereas the piecewise-constant stochastic model and the SDE model use mean disturbance flows $\bar d=[20,20]^T\,\mathrm{cm^3/s}$. These choices give different equilibria and tank time constants, even though the physical parameters are identical. In particular, the deterministic step experiments in Chapter 4 use $d_s=[20,20]^T$, so their matched linearization is the plant at the stochastic models' mean operating point.
+
+At equilibrium,
+\begin{align}
+q_{3,s}&=(1-\gamma_2)F_{2,s}+F_{3,s}, &
+q_{4,s}&=(1-\gamma_1)F_{1,s}+F_{4,s},\\
+q_{1,s}&=\gamma_1F_{1,s}+q_{3,s}, &
+q_{2,s}&=\gamma_2F_{2,s}+q_{4,s},
+\end{align}
+with $h_{i,s}=q_{i,s}^2/(2ga_i^2)$ and $m_{i,s}=\rho A_i h_{i,s}$. The parameters are $a_i=1.2272\,\mathrm{cm^2}$, $A_i=380.1327\,\mathrm{cm^2}$, $\rho=1\,\mathrm{g/cm^3}$, $g=981\,\mathrm{cm/s^2}$ and $(\gamma_1,\gamma_2)=(0.6,0.7)$.
+
+\begin{table}[htbp]
+\centering
+\caption{Equilibrium levels and tank pole time constants at the two operating points.}
+\label{tab:linearization_operating_points}
+\begin{tabular}{|c|rr|rr|}
+\hline
+\rowcolor{blue!15}
+Tank & $h_s$, $d_s=0$ [cm] & $h_s$, $\bar d=20$ [cm] & $T_i$, $d_s=0$ [s] & $T_i$, $\bar d=20$ [s]\\
+\hline
+1 & 24.6716 & 28.4621 & 69.4703 & 74.6163\\
+2 & 36.8552 & 41.4578 & 84.9082 & 90.0541\\
+3 & 2.7413 & 4.0950 & 23.1568 & 28.3027\\
+4 & 4.8734 & 6.6333 & 30.8757 & 36.0216\\
+\hline
+\end{tabular}
+\end{table}
+\FloatBarrier
+
+\subsection{Four-state mass-balance models}
+
+For $\delta x=x-x_s$, $\delta u=u-u_s$ and $\delta d=d-d_s$, first-order Taylor expansion of the mass balances gives
+\begin{equation}
+\delta\dot x=A_c\delta x+B_c\delta u+E_c\delta d.
+\label{eq:four_state_linearization}
+\end{equation}
+The outlet-flow derivative is
+\begin{equation}
+\left.\rho\frac{\partial q_i}{\partial m_i}\right|_s
+=\frac{a_i^2g}{A_iq_{i,s}}=\frac{1}{T_i},
+\qquad T_i=\frac{A_i}{a_i}\sqrt{\frac{2h_{i,s}}{g}}.
+\end{equation}
+Consequently,
+\begin{equation}
+A_c=\begin{bmatrix}
+-1/T_1&0&1/T_3&0\\
+0&-1/T_2&0&1/T_4\\
+0&0&-1/T_3&0\\
+0&0&0&-1/T_4
+\end{bmatrix},\quad
+B_c=\rho\begin{bmatrix}0.6&0\\0&0.7\\0&0.3\\0.4&0\end{bmatrix},\quad
+E_c=\rho\begin{bmatrix}0&0\\0&0\\1&0\\0&1\end{bmatrix}.
+\label{eq:linearized_mass_matrices}
+\end{equation}
+The deterministic and piecewise-constant models use the respective time constants in \autoref{tab:linearization_operating_points}; $B_c$ and $E_c$ are unchanged. Their output matrix is
+\begin{equation}
+C_c=\begin{bmatrix}
+1/(\rho A_1)&0&0&0\\0&1/(\rho A_2)&0&0
+\end{bmatrix},\qquad D_c=0_{2\times4}.
+\end{equation}
+The deterministic sensor model is $\delta y=C_c\delta x$, while the stochastic measurements satisfy $\delta y_k=C_c\delta x(t_k)+v_k$, with $v_k\sim\mathcal N(0,R_{vv})$ and $R_{vv}=0.01I_2\,\mathrm{cm^2}$. The physical controlled output is $\delta z=C_c\delta x$ in both cases. The stochastic disturbance remains piecewise constant according to Problem 2.2; linearization does not replace it by independent white noise at every sample.
+
+\subsection{Augmented SDE model}
+
+For the OU disturbances, define $\xi=[x^T,F_3,F_4]^T$ and $\xi_s=[x_{s,\mathrm{PC}}^T,20,20]^T$. The linearized SDE is
+\begin{equation}
+d\delta\xi=(A_{c,\mathrm{SDE}}\delta\xi+B_{c,\mathrm{SDE}}\delta u)\,dt+\Sigma\,d\omega,
+\end{equation}
+where
+\begin{equation}
+A_{c,\mathrm{SDE}}=\begin{bmatrix}A_{c,\mathrm{PC}}&E_c\\0&-A_d\end{bmatrix},\quad
+B_{c,\mathrm{SDE}}=\begin{bmatrix}B_c\\0_{2\times2}\end{bmatrix},\quad
+\Sigma=\begin{bmatrix}0_{4\times2}\\0.912871I_2\end{bmatrix},
+\label{eq:augmented_linear_sde}
+\end{equation}
+and $A_d=(1/60)I_2\,\mathrm{s^{-1}}$. The diffusion coefficient is $5\sqrt{2/60}$, preserving the stationary disturbance standard deviation of $5\,\mathrm{cm^3/s}$. The sensor matrix is $C_{c,\mathrm{SDE}}=[C_c\;0_{2\times2}]$, with the same sampled measurement noise. All tank poles are negative, and the augmented model additionally has two stable OU poles at $-1/60\,\mathrm{s^{-1}}$.
+
+\section{Continuous-Time Transfer Functions}
+\label{sec:linearized_transfer_functions}
+
+For zero initial deviations, the transfer matrix is obtained from
+\begin{equation}
+G(s)=C_c(sI-A_c)^{-1}B_c.
+\end{equation}
+Writing $L_i=q_{i,s}/(ga_i^2)$, the pump-to-level matrix has the physical form
+\begin{equation}
+G_u(s)=\begin{bmatrix}
+\dfrac{\gamma_1L_1}{T_1s+1}&\dfrac{(1-\gamma_2)L_1}{(T_1s+1)(T_3s+1)}\\[10pt]
+\dfrac{(1-\gamma_1)L_2}{(T_2s+1)(T_4s+1)}&\dfrac{\gamma_2L_2}{T_2s+1}
+\end{bmatrix}.
+\label{eq:physical_transfer_matrix}
+\end{equation}
+Thus, each direct path contains one tank pole, while each cross path contains an upper-tank pole and a lower-tank pole. Substitution gives
+\begin{equation}
+G_{u,\mathrm{Det}}(s)\approx\begin{bmatrix}
+\dfrac{0.109652}{69.4703s+1}&\dfrac{0.054826}{(69.4703s+1)(23.1568s+1)}\\[10pt]
+\dfrac{0.089346}{(84.9082s+1)(30.8757s+1)}&\dfrac{0.156355}{84.9082s+1}
+\end{bmatrix},
+\end{equation}
+and, at the operating point used in Chapter 4,
+\begin{equation}
+G_{u,\mathrm{PC}}(s)\approx\begin{bmatrix}
+\dfrac{0.117774}{74.6163s+1}&\dfrac{0.058887}{(74.6163s+1)(28.3027s+1)}\\[10pt]
+\dfrac{0.094761}{(90.0541s+1)(36.0216s+1)}&\dfrac{0.165831}{90.0541s+1}
+\end{bmatrix}.
+\label{eq:matched_linearized_transfer_matrix}
+\end{equation}
+The gains have units $\mathrm{cm}/(\mathrm{cm^3/s})$ and all time constants are in seconds.
+
+The four-state models also include the disturbance-to-level matrix
+\begin{equation}
+G_d(s)=\begin{bmatrix}
+\dfrac{L_1}{(T_1s+1)(T_3s+1)}&0\\[8pt]
+0&\dfrac{L_2}{(T_2s+1)(T_4s+1)}
+\end{bmatrix}.
+\end{equation}
+In the augmented SDE model, the pump channels equal $G_{u,\mathrm{PC}}(s)$. The two innovation channels are shaped by the OU dynamics:
+\begin{equation}
+G_{\omega}(s)=G_{d,\mathrm{PC}}(s)\,\frac{0.912871}{s+1/60}I_2.
+\end{equation}
+Here the innovation-channel transfer functions describe the linear shaping filter, with the white-noise input interpreted through the SDE. Sampled sensor noise remains additive and is not included in these continuous-time transfer functions.
+
+\section{Comparison with the Step-Response Models}
+\label{sec:linearization_step_comparison}
+
+\texttt{RunComparison53.m} loads the parameters identified in \texttt{Run44.m} without refitting them. To isolate the effect of identification and finite step size, it compares them with \autoref{eq:matched_linearized_transfer_matrix}, using the same physical parameters and nominal flows as Chapter 4. The zero-disturbance deterministic operating point is excluded from the percentage comparisons.
+
+\begin{table}[htbp]
+\centering
+\caption{Deterministic step gains compared with the matched linearization. Parentheses show percentage differences relative to the linearized gain.}
+\label{tab:linearization_gain_comparison}
+\begin{tabular}{|c|r|r|r|r|}
+\hline
+\rowcolor{blue!15}
+Channel & Linearization & $+10\%$ & $+25\%$ & $+50\%$\\
+\hline
+$F_1\to h_1$&0.117774&0.121429 (3.10)&0.126912 (7.76)&0.136049 (15.52)\\
+$F_2\to h_1$&0.058887&0.059801 (1.55)&0.061171 (3.88)&0.063456 (7.76)\\
+$F_1\to h_2$&0.094761&0.096385 (1.71)&0.098822 (4.29)&0.102883 (8.57)\\
+$F_2\to h_2$&0.165831&0.170806 (3.00)&0.178269 (7.50)&0.190706 (15.00)\\
+\hline
+\end{tabular}
+\end{table}
+\FloatBarrier
+
+The finite positive steps yield larger gains than the infinitesimal linearization, and the difference increases with step size. This is consistent with the nonlinear equilibrium relation $h_{i,s}\propto q_{i,s}^2$. The $+10\%$ reference model is therefore close to, but not identical to, the Jacobian model.
+
+For the direct channels, the identified time constants are $77.93$ and $93.87\,\mathrm{s}$, compared with $74.62$ and $90.05\,\mathrm{s}$ from linearization. The fitted cross-path pole time constants are $(28.41,77.68)\,\mathrm{s}$ for $F_2\to h_1$ and $(36.09,94.18)\,\mathrm{s}$ for $F_1\to h_2$. Their corresponding linearized values are $(28.30,74.62)\,\mathrm{s}$ and $(36.02,90.05)\,\mathrm{s}$.
+
+A cross-path $63.2\%$ response time is not one of its individual pole time constants. The code therefore applies the same first-crossing rule, linear interpolation and $4\,\mathrm{s}$ sampling grid to the linearized step responses before comparing the characteristic times.
+
+\begin{table}[htbp]
+\centering
+\caption{Comparable $63.2\%$ response times for the linearization and deterministic $+10\%$ experiments.}
+\label{tab:linearization_time_comparison}
+\begin{tabular}{|c|r|r|r|}
+\hline
+\rowcolor{blue!15}
+Channel & Linearized $t_{63.2}$ [s] & Identified $t_{63.2}$ [s] & Difference [\%]\\
+\hline
+$F_1\to h_1$&74.62&77.93&4.44\\
+$F_2\to h_1$&107.46&110.73&3.05\\
+$F_1\to h_2$&131.94&136.25&3.27\\
+$F_2\to h_2$&90.05&93.87&4.25\\
+\hline
+\end{tabular}
+\end{table}
+\FloatBarrier
+
+The script repeats the comparison for every recorded step size and noise scenario. For example, for a $+10\%$ step in the high-noise scenario, the gain differences range from $5.67\%$ to $16.69\%$, while the $F_2\to h_1$ crossing-time difference reaches $55.31\%$. These results illustrate the sensitivity of the unsmoothed first-crossing estimate to noise. They describe the recorded noise realizations, rather than confidence bounds from repeated experiments.
+
+\section{Discrete-Time State-Space Models}
+\label{sec:zoh_discretization}
+
+The implementation selects $T_s=4\,\mathrm{s}$, consistent with the previous step experiments. For inputs held constant over each sampling interval, exact zero-order-hold (ZOH) discretization gives
+\begin{equation}
+A=e^{A_cT_s},\qquad [B\;E]=\int_0^{T_s}e^{A_c\tau}[B_c\;E_c]\,d\tau.
+\end{equation}
+\texttt{RunDiscretization54.m} evaluates these matrices by a block exponential,
+\begin{equation}
+\exp\!\left(T_s\begin{bmatrix}A_c&B_c&E_c\\0&0&0\\0&0&0\end{bmatrix}\right)
+=\begin{bmatrix}A&B&E\\0&I&0\\0&0&I\end{bmatrix}.
+\label{eq:zoh_block_exponential}
+\end{equation}
+This method also works when $A_c$ is singular and avoids explicitly forming its inverse. The four-state models are
+\begin{equation}
+\delta x_{k+1}=A\delta x_k+B\delta u_k+E\delta d_k,\qquad
+\delta z_k=C_c\delta x_k.
+\end{equation}
+The deterministic measurements equal $\delta z_k$; the piecewise stochastic model adds $v_k$. Its disturbance update interval remains $T_d=20\,\mathrm{s}$ as specified in Problem 2.2, so one disturbance realization persists for five controller samples.
+
+The numerical state matrices are
+
+\begin{equation}
+A_{\mathrm{Det}}\approx\begin{bmatrix}
+0.944048&0&0.154032&0\\0&0.953983&0&0.118633\\
+0&0&0.841360&0\\0&0&0&0.878489
+\end{bmatrix},
+\end{equation}
+
+\begin{equation}
+A_{\mathrm{PC}}\approx\begin{bmatrix}
+0.947804&0&0.128245&0\\0&0.956554&0&0.102759\\
+0&0&0.868203&0\\0&0&0&0.894899
+\end{bmatrix}.
+\end{equation}
+
+Their input matrices are
+\begin{equation}
+B_{\mathrm{Det}}\approx\begin{bmatrix}2.332213&0.096044\\0.097749&2.735070\\0&1.102077\\1.500693&0\end{bmatrix},\quad
+E_{\mathrm{Det}}\approx\begin{bmatrix}0.320147&0\\0&0.244373\\3.673590&0\\0&3.751732\end{bmatrix},
+\end{equation}
+\begin{equation}
+B_{\mathrm{PC}}\approx\begin{bmatrix}2.336805&0.079496\\0.084371&2.738726\\0&1.119060\\1.514363&0\end{bmatrix},\quad
+E_{\mathrm{PC}}\approx\begin{bmatrix}0.264988&0\\0&0.210928\\3.730200&0\\0&3.785909\end{bmatrix}.
+\end{equation}
+In both cases, the sampled output matrix remains $C_c$, and there is no direct feedthrough.
+
+\subsection{Discretization of the SDE and its noise}
+
+Only the pump inputs are treated as ZOH inputs in the augmented SDE model:
+\begin{equation}
+\delta\xi_{k+1}=A_{\mathrm{SDE}}\delta\xi_k+B_{\mathrm{SDE}}\delta u_k+w_k,
+\qquad w_k\sim\mathcal N(0,Q_{\mathrm{SDE}}).
+\end{equation}
+The deterministic matrices have the block structure
+\begin{equation}
+A_{\mathrm{SDE}}=\begin{bmatrix}A_{\mathrm{PC}}&L\\0&rI_2\end{bmatrix},\quad
+B_{\mathrm{SDE}}=\begin{bmatrix}B_{\mathrm{PC}}\\0_{2\times2}\end{bmatrix},\quad
+r=e^{-4/60}\approx0.935507,
+\end{equation}
+where
+\begin{equation}
+L\approx\begin{bmatrix}0.259102&0\\0&0.206258\\3.605746&0\\0&3.660211\end{bmatrix}.
+\end{equation}
+The diffusion is integrated as continuous-time noise, rather than treated as a held input:
+\begin{equation}
+Q_{\mathrm{SDE}}=\int_0^{T_s}e^{A_{c,\mathrm{SDE}}\tau}\Sigma\Sigma^T
+e^{A_{c,\mathrm{SDE}}^T\tau}\,d\tau.
+\label{eq:discrete_sde_covariance}
+\end{equation}
+The code computes this covariance using a second block exponential and symmetrizes the result to remove floating-point asymmetry. In the state ordering $(m_1,m_2,m_3,m_4,F_3,F_4)$, it gives
+\begin{equation}
+Q_{\mathrm{SDE}}\approx\begin{bmatrix}
+0.0461&0&0.8092&0&0.2800&0\\
+0&0.0291&0&0.6502&0&0.2221\\
+0.8092&0&15.2266&0&5.9552&0\\
+0&0.6502&0&15.5702&0&6.0144\\
+0.2800&0&5.9552&0&3.1207&0\\
+0&0.2221&0&6.0144&0&3.1207
+\end{bmatrix}.
+\end{equation}
+Each covariance entry has the product of the units of its corresponding states. Although diffusion acts directly only on $F_3$ and $F_4$, the within-interval dynamics propagate it into the tank masses and create the displayed cross-covariances. Noise increments over disjoint sampling intervals are independent. The measurement model is $\delta y_k=[C_c\;0]\delta\xi_k+v_k$, with $R=R_{vv}=0.01I_2\,\mathrm{cm^2}$; this already sampled sensor covariance is not multiplied by $T_s$.
+
+\section{Markov Parameters}
+\label{sec:linearized_markov_parameters}
+
+For the pump-to-level channels, the discrete impulse coefficients are
+\begin{equation}
+H_0=D=0,\qquad H_\ell=CA^{\ell-1}B,\quad \ell\geq1.
+\label{eq:markov_parameters_linearization}
+\end{equation}
+Each $H_\ell$ is a $2\times2$ matrix with outputs as rows and pump inputs as columns. These coefficients correspond to a unit discrete pulse: the pump deviation is one unit for a single sampling interval and zero thereafter. They are not divided by $T_s$, as would be needed for a different impulse-normalization convention.
+
+\texttt{RunMarkov55.m} computes $H_0$ through $H_{825}$ over the recorded post-step horizon, $0$--$3300\,\mathrm{s}$. It also loads the actual identified $G(s)$ from \texttt{IdentifiedModel44.mat}, discretizes it with the same ZOH method and sampling time, and computes its corresponding coefficients. The first nonzero coefficient matrices are
+\begin{equation}
+H_{1,\mathrm{Det}}\approx10^{-3}\begin{bmatrix}6.135260&0.252659\\0.257145&7.195040\end{bmatrix},
+\end{equation}
+\begin{equation}
+H_{1,\mathrm{PC}}=H_{1,\mathrm{SDE}}\approx10^{-3}\begin{bmatrix}6.147340&0.209128\\0.221952&7.204657\end{bmatrix},
+\end{equation}
+\begin{equation}
+H_{1,\mathrm{identified}}\approx10^{-3}\begin{bmatrix}6.075675&0.203391\\0.215577&7.125200\end{bmatrix}.
+\end{equation}
+The PC and SDE pump-channel sequences coincide because their plant operating point is the same and the pump inputs do not drive the OU states. The deterministic sequence uses a different operating point, so it is not used as the matched reference in the comparison.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/Problem 5/problem5-markov-comparison.png}
+\caption{Pump-to-level Markov parameters from the matched linearization and the deterministic $+10\%$ model identified in Chapter 4. All coefficients use ZOH discretization with $T_s=4\,\mathrm{s}$.}
+\label{fig:linearization_markov_comparison}
+\end{figure}
+\FloatBarrier
+
+\autoref{fig:linearization_markov_comparison} shows rapidly decaying direct-channel coefficients and cross-channel coefficients that peak later, reflecting propagation through an upper tank. Both models are stable, so their sequences decay to zero. The maximum absolute coefficient differences over all 826 coefficients are
+\begin{equation}
+\max_{0\leq\ell\leq825}\left|H_{\ell,\mathrm{PC}}-H_{\ell,\mathrm{identified}}\right|
+\approx\begin{bmatrix}7.44975\times10^{-5}&3.01928\times10^{-5}\\4.13970\times10^{-5}&8.38414\times10^{-5}\end{bmatrix},
+\end{equation}
+where the maximum and absolute value are taken elementwise. The close impulse coefficients are consistent with the gain and time-constant comparisons in \autoref{sec:linearization_step_comparison}; their remaining differences reflect the finite-step identification and its approximate parameter fit.
+
+\section{Discussion of the Linearization Approach}
+
+Linearization provides state-space models directly from the physical mass balances and preserves the direct and cross-coupling paths without requiring a new step experiment. Exact ZOH discretization then gives a linear discrete-time model suitable for prediction at the selected sampling instants. For the augmented SDE, \autoref{eq:discrete_sde_covariance} also preserves the process-noise covariance of the linearized continuous-time model.
+
+These benefits depend on the accuracy of the physical parameters and the selected operating point. The resulting dynamics are local: ZOH discretization is exact for the linearized model under held inputs, but does not remove the approximation made when linearizing the nonlinear plant. The increasing gain and response-time differences for larger steps demonstrate this limitation. Matching the nominal disturbance flows is therefore essential when comparing identified and linearized models. Finally, models with identical pump transfer functions can still have different disturbance dynamics and noise statistics, as illustrated by the four-state PC and six-state SDE descriptions. Those differences remain relevant to state estimation and stochastic prediction.

@@ -1,0 +1,85 @@
+\chapter{Control Structure}
+
+\section{System Identification and Parameters determination}
+The problem focuses on a four tank system.
+It includes four tanks, two pumps and two valves that are distibuting the water from the source. It is assumed that the levels of the tank 1 and tank 2 are measured. It has been given that the flows F1 and F2 can be controlled by manipulating the two pumps. Moreover it is assumed that the flows F3 and F4 are unmeasured flow rates that we cannot manipulate. F3 and F4 are stochastic variables (normally distributed). The ultimate goal is to control the levels in tank 1 and tank 2 to desired set points $\bar{z}_1$ and $\bar{z}_2$.
+The system is depicted in the following figure:
+
+\FloatBarrier
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.75\textwidth, keepaspectratio=true]{figures/Four Tank system.png}
+\caption{Overview of the four tank system }
+\end{figure}
+\FloatBarrier
+
+The \textbf{state variable x} denoted for is defined as the water masses of the four tanks:
+\[
+{\mathbf{x}}(t) =
+\begin{bmatrix}
+m_1(t) \\
+m_2(t) \\
+m_3(t) \\
+m_4(t)
+\end{bmatrix}
+\]
+
+The \textbf{measuremnt y} is defined as the level height of the water in tanks 1 and 2:
+
+\[
+{y}(t) =
+\begin{bmatrix}
+h_1(t) \\
+h_2(t)
+\end{bmatrix}
+\]
+
+with the height being defined by:
+
+\[
+    h_i = \frac{m_i}{\rho*A_i}
+\]
+
+where:
+
+\begin{itemize}
+    \item $m_i$: Water mass.
+    \item $A_i$: Area of the tank.
+    \item $\rho$: Water density.
+    \item $h_i$: Water level in tank $i$.
+\end{itemize}
+
+
+
+
+
+
+The \textbf{manipulated variables u} are the two flow rates, $F_1$ and $F_2$, which are utterly controlled by the two pumps installed:
+
+\[u(t) = 
+\begin{bmatrix}
+    F_1(t)\\
+    F_2(t)
+\end{bmatrix}
+    \]
+
+The problem requires to identify the \textbf{measured disturbance variables}, but in this case there are none, since the only disturbance variables present are the flow rates $F_3(t)$ and $F_4(t)$ which are \textbf{unmeasured disturbance variables}.  
+
+\[d(t) = \begin{bmatrix}
+F_3(t)\\
+F_4(t)
+\end{bmatrix}
+    \]
+
+The \textbf{controlled variables z} of this problem are the two heights of the water level in tanks 1 and 2:
+
+\[z(t) = \begin{bmatrix}
+h_1(t)\\
+h_2(t)
+\end{bmatrix}
+    \]
+
+Ultimately, the system can be characterized as a 2x2 MIMO control system where there are two inputs and two outputs.  
+
+
+\section{Block Diagram of Model Predictive Model on the Four Tank System}
