@@ -1,6 +1,5 @@
 function result=Run125(n)
 % Problem 12.5. Run125(10) for a short test, Run125 for all 300 samples.
-% Checkpoint after each successful step. Move Checkpoint125.mat to restart.
 if nargin==0, n=300; end
 validateattributes(n,{'numeric'},{'integer','scalar','>=',1,'<=',300});
 folder=fileparts(mfilename('fullpath'));
