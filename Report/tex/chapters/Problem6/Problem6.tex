@@ -1,2 +1,110 @@
 \chapter{State Estimation for the Discrete-Time Linear System}
 \label{chap:state_estimation}
+
+Chapter 5 showed that two models can predict almost the same pump response. Can they also reconstruct the tank levels equally well when the inlet flows are unknown? We first isolate the effect of stochastic flow fluctuations, then introduce a permanent change in one inlet.
+
+\section{Discrete-time models for estimation}
+We use deviations from the operating point and sample every $T_s=4\,\mathrm{s}$. Let $u_k$ contain the two pump deviations, $z_k$ the true level deviations in tanks 1 and 2, and $y_k$ their noisy measurements. For either model the estimator uses
+\begin{equation}
+ x_{k+1}=Ax_k+Bu_k+w_k,\qquad z_k=Cx_k,\qquad y_k=z_k+v_k.
+\end{equation}
+The independent zero-mean increments $w_k$ and $v_k$ have covariances $Q$ and $R=0.01I_2\,\mathrm{cm}^2$, respectively. Both models have zero direct feedthrough.
+
+For the identified transfer matrix in Problem 4 (P4), we first form a continuous realization $(A_c,B_c,C_c,0)$. Holding the pumps constant over each interval gives
+\begin{equation}
+ A=e^{A_cT_s},\qquad B=\int_0^{T_s}e^{A_c\tau}B_c\,d\tau,\qquad C=C_c .
+\end{equation}
+The realization describes pump responses but has no explicit inlet disturbance states. With $J=C^\dagger$ the Moore--Penrose inverse, we choose $Q=0.05^2JJ^\top$ and initial covariance $P_0^-=0.10^2JJ^\top$. These choices map assumed level uncertainties into the realization coordinates.
+
+For Problem 5 (P5), the four-state deterministic and piecewise-constant flow models use the same discretization. The latter has two additional input columns for held inlet deviations. For stochastic estimation we use the six-state model
+\begin{equation}
+ x_k=(\Delta m_1,\Delta m_2,\Delta m_3,\Delta m_4,
+       \Delta F_3,\Delta F_4)_k^\top .
+\end{equation}
+The last two states follow mean-reverting Ornstein--Uhlenbeck (OU) processes. We use the discrete process covariance from Chapter 5 and $P_0^-=\mathrm{diag}(20^2 I_4,5^2 I_2)$, with mass in grams and flow in $\mathrm{cm^3/s}$. The script \texttt{Run61.m} saves these matrices in \texttt{Models61.mat}.
+
+\section{Kalman filtering without disturbance steps}
+Starting from a zero prior mean, the dynamic filter corrects its prediction with the current measurement. Superscripts $-$ and $+$ denote the prior and posterior, respectively. With $M_k=I-K_kC$, the recursion is
+\begin{align}
+ K_k &= P_k^-C^\top(CP_k^-C^\top+R)^{-1},\\
+ \hat x_k^+ &= \hat x_k^-+K_k(y_k-C\hat x_k^-),\\
+ P_k^+ &= M_kP_k^-M_k^\top+K_kRK_k^\top,\\
+ \hat x_{k+1}^- &= A\hat x_k^+ + Bu_k,\qquad
+ P_{k+1}^-=AP_k^+A^\top+Q .
+\end{align}
+The static filter uses the fixed point of the prior covariance recursion to compute a constant gain. Both filters update the state at every sample.
+
+In \texttt{Run62.m} the pumps remain at their nominal values for 20 minutes. The six-state P5 model generates the true trajectory. All filters receive the same measurements. Since the state coordinates differ, we compare the posterior levels $\hat z_k=C\hat x_k^+$ using
+\begin{equation}
+ e_{i,k}=\hat z_{i,k}-z_{i,k},\qquad
+ \mathrm{RMSE}_i=\sqrt{\frac{1}{N}\sum_{k=0}^{N-1}e_{i,k}^2},
+ \qquad N=301 .
+\end{equation}
+
+\begin{table}[htbp]
+\centering
+\caption{Level RMSE in cm without a permanent step, from \texttt{Results62.mat}.}
+\begin{tabular}{lrr}
+\hline
+Estimate & Tank 1 & Tank 2\\ \hline
+Measurement & 0.09745 & 0.09877\\
+P4 dynamic & 0.05648 & 0.07977\\
+P4 static & 0.05640 & 0.07971\\
+P5 dynamic & 0.04959 & 0.04901\\
+P5 static & 0.04987 & 0.04913\\ \hline
+\end{tabular}
+\end{table}
+
+The static P5 filter roughly halves the measurement RMSE in both tanks. The largest difference between models occurs in tank 2, where the static P4 error is $0.07971$ cm compared with $0.04913$ cm for P5. Changing the gain update within either model changes RMSE by less than $0.0003$ cm. P5 has an advantage here because its disturbance dynamics match the simulation.
+
+\section{Kalman filtering with a permanent disturbance step}
+In \texttt{Run63.m}, $F_3$ increases by $10\,\mathrm{cm^3/s}$ at $t=480\,\mathrm{s}$ while $F_4$ has no step. Both flows retain their stochastic fluctuations. The OU states tend back towards zero, so a sustained shift conflicts with the original P5 prediction. We add two random walks $b_{k+1}=b_k+\eta_k$ to each model. Their physical meaning differs.
+
+For P5, $b_k$ represents persistent inlet flow deviations. Let $E$ contain columns 3 and 4 of the piecewise-constant input matrix with two zero rows appended. For P4, $b_k$ instead represents a correction directly in the measured levels. The augmented matrices are
+\begin{align}
+ A_{5,a}&=\begin{bmatrix}A_5&E\\0&I_2\end{bmatrix},
+ & C_{5,a}&=\begin{bmatrix}C_5&0\end{bmatrix},\\
+ A_{4,a}&=\begin{bmatrix}A_4&0\\0&I_2\end{bmatrix},
+ & C_{4,a}&=\begin{bmatrix}C_4&I_2\end{bmatrix}.
+\end{align}
+In each case $B_a=[B^\top\;0]^\top$ and $Q_a=\mathrm{diag}(Q,\sigma_b^2I_2)$. The increment standard deviations are $0.25\,\mathrm{cm^3/s}$ for P5 and $0.02\,\mathrm{cm}$ for P4. The corresponding initial bias standard deviations are $5\,\mathrm{cm^3/s}$ and $0.10\,\mathrm{cm}$. The unit eigenvalues allow a constant correction to persist when the innovation vanishes.
+
+\begin{table}[htbp]
+\centering
+\caption{Step experiment from \texttt{Results63.mat}. Each pair gives tank 1 and tank 2 errors in cm. RMSE uses all 301 samples. Signed means use the 76 samples from 900 to 1200 s.}
+\small\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrr}
+\hline
+&\multicolumn{2}{c}{Full-run RMSE}&\multicolumn{2}{c}{Final mean error}\\
+Filter & Base & Augmented & Base & Augmented\\ \hline
+P4 dynamic & .1101, .0798 & .0675, .0672 & $-.1036,-.0056$ & $-.0057,-.0383$\\
+P4 static & .1101, .0797 & .0671, .0660 & $-.1036,-.0056$ & $-.0055,-.0390$\\
+P5 dynamic & .0581, .0490 & .0534, .0500 & $-.0340,-.0058$ & $-.0138,-.0137$\\
+P5 static & .0583, .0491 & .0537, .0497 & $-.0340,-.0058$ & $-.0143,-.0129$\\ \hline
+\end{tabular}
+\end{table}
+
+The unaugmented static P4 filter underestimates tank 1 by about $0.104$ cm over the final five minutes. Adding the output correction reduces this to $0.0055$ cm and lowers the full-run RMSE by $39\%$. For static P5 the corresponding RMSE reduction is $8\%$. Tank 2 illustrates the trade-off. Allowing an additional flow bias where no step occurred slightly increases P5 RMSE. For P4 the tank 2 RMSE falls even though the final mean error grows in magnitude. A random walk can represent a constant offset, but a finite noisy record need not have zero mean error.
+
+\section{Evaluation on linear and nonlinear plants}
+We use the closed-loop simulations in \texttt{Run11.m} to test the static augmented filters under changing pump inputs. The linear and nonlinear plants receive the same noise sequences and the same inlet step. The tank 1 reference drops from $2$ cm to zero at $900$ s. For each of the three controllers we subtract the true levels (\texttt{Z}) from the posterior estimates (\texttt{Est}) in \texttt{Results11.mat} and compute RMSE over 300 samples.
+
+\begin{table}[htbp]
+\centering
+\caption{Closed-loop estimation RMSE in cm. The controller number refers to the corresponding MPC problem.}
+\begin{tabular}{lcrrrr}
+\hline
+&&\multicolumn{2}{c}{Linear plant}&\multicolumn{2}{c}{Nonlinear plant}\\
+Filter & MPC & Tank 1 & Tank 2 & Tank 1 & Tank 2\\ \hline
+P4 & 8 & .06813 & .05761 & .06828 & .05749\\
+P4 & 9 & .06815 & .05760 & .06830 & .05749\\
+P4 & 10 & .06814 & .05763 & .06811 & .05757\\
+P5 & 8 & .05772 & .04988 & .05758 & .04983\\
+P5 & 9 & .05773 & .04987 & .05757 & .04982\\
+P5 & 10 & .05772 & .04987 & .05750 & .04988\\ \hline
+\end{tabular}
+\end{table}
+
+For every controller and filter, replacing the linear plant with the nonlinear plant changes level RMSE by less than $0.0003$ cm. The static augmented P5 filter gives the lowest errors in both tanks across all three controller designs. Its flow states distinguish short-lived fluctuations from persistent inlet changes, whereas the P4 correction can absorb any source of level mismatch without identifying the responsible flow.
+
+These results support using the static augmented P5 filter near this operating point. The closed-loop comparison changes the controller model together with the estimator, so it cannot isolate the effect of the filter alone. Larger excursions and repeated noise realizations would be needed to assess how far this conclusion extends.
