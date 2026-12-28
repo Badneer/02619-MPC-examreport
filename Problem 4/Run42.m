@@ -11,6 +11,13 @@
 
 clear; clc; close all;
 
+scriptFolder = fileparts(mfilename('fullpath'));
+commonFolder = fullfile(fileparts(scriptFolder),'Problem 2','Common');
+if ~isfolder(commonFolder)
+    error('Common folder not found: %s',commonFolder);
+end
+addpath(commonFolder);
+
 %% --------------------------------------------------------
 % Physical parameters
 % ---------------------------------------------------------
@@ -162,11 +169,8 @@ for j = 1:nInputs
                     uk(j) = us(j) + deltaU;
                 end
 
-                % Process disturbances F3 and F4
+                % Gaussian disturbances F3 and F4, held over one sampling interval
                 dk = ds + processNoise(n,:,s)';
-
-                % Prevent negative inlet flows
-                dk = max(dk,0);
 
                 % Nonlinear plant
                 [~,Xseg] = ode15s( ...
@@ -411,8 +415,6 @@ end
 fprintf('\nSimulation completed.\n');
 
 %% Save noisy normalized responses
-
-scriptFolder = fileparts(mfilename('fullpath'));
 
 save(fullfile(scriptFolder,'StepData42.mat'), ...
     'T','tStep','stepSizes','YnormNoisy','noiseNames');
