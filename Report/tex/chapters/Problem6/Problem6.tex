@@ -1,110 +1,570 @@
 \chapter{State Estimation for the Discrete-Time Linear System}
 \label{chap:state_estimation}
 
-Chapter 5 showed that two models can predict almost the same pump response. Can they also reconstruct the tank levels equally well when the inlet flows are unknown? We first isolate the effect of stochastic flow fluctuations, then introduce a permanent change in one inlet.
+\section{Discrete-Time State-Space Models}
+\label{sec:discrete_state_estimation}
 
-\section{Discrete-time models for estimation}
-We use deviations from the operating point and sample every $T_s=4\,\mathrm{s}$. Let $u_k$ contain the two pump deviations, $z_k$ the true level deviations in tanks 1 and 2, and $y_k$ their noisy measurements. For either model the estimator uses
+The models obtained in Chapters 4 and 5 are represented in
+discrete-time state-space form using a common sampling time
+of $T_s=4\,\mathrm{s}$.
+
+For the identified model in Chapter 4, the transfer function
+matrix given in \autoref{eq:identified_transfer_function_matrix}
+is converted into a continuous-time state-space realization,
 \begin{equation}
- x_{k+1}=Ax_k+Bu_k+w_k,\qquad z_k=Cx_k,\qquad y_k=z_k+v_k.
+    G(s)=C_{4,c}(sI-A_{4,c})^{-1}B_{4,c}.
 \end{equation}
-The independent zero-mean increments $w_k$ and $v_k$ have covariances $Q$ and $R=0.01I_2\,\mathrm{cm}^2$, respectively. Both models have zero direct feedthrough.
 
-For the identified transfer matrix in Problem 4 (P4), we first form a continuous realization $(A_c,B_c,C_c,0)$. Holding the pumps constant over each interval gives
-\begin{equation}
- A=e^{A_cT_s},\qquad B=\int_0^{T_s}e^{A_c\tau}B_c\,d\tau,\qquad C=C_c .
-\end{equation}
-The realization describes pump responses but has no explicit inlet disturbance states. With $J=C^\dagger$ the Moore--Penrose inverse, we choose $Q=0.05^2JJ^\top$ and initial covariance $P_0^-=0.10^2JJ^\top$. These choices map assumed level uncertainties into the realization coordinates.
+The resulting model is discretized using the zero-order-hold
+method described in \autoref{sec:zoh_discretization}.
+The discrete-time models from Chapter 5 are obtained directly
+from the same section.
 
-For Problem 5 (P5), the four-state deterministic and piecewise-constant flow models use the same discretization. The latter has two additional input columns for held inlet deviations. For stochastic estimation we use the six-state model
-\begin{equation}
- x_k=(\Delta m_1,\Delta m_2,\Delta m_3,\Delta m_4,
-       \Delta F_3,\Delta F_4)_k^\top .
-\end{equation}
-The last two states follow mean-reverting Ornstein--Uhlenbeck (OU) processes. We use the discrete process covariance from Chapter 5 and $P_0^-=\mathrm{diag}(20^2 I_4,5^2 I_2)$, with mass in grams and flow in $\mathrm{cm^3/s}$. The script \texttt{Run61.m} saves these matrices in \texttt{Models61.mat}.
+The resulting model dimensions obtained using
+\texttt{Run61.m} are summarized in
+\autoref{tab:discrete_model_dimensions}.
 
-\section{Kalman filtering without disturbance steps}
-Starting from a zero prior mean, the dynamic filter corrects its prediction with the current measurement. Superscripts $-$ and $+$ denote the prior and posterior, respectively. With $M_k=I-K_kC$, the recursion is
+\begin{table}[htbp]
+\centering
+\caption{Dimensions of the discrete-time state-space models
+with $T_s=4\,\mathrm{s}$.}
+\label{tab:discrete_model_dimensions}
+\begin{tabular}{|l|ccc|}
+\hline
+\rowcolor{blue!15}
+Model & States & Inputs & Outputs\\
+\hline
+Chapter 4 -- Identified & 6 & 2 & 2\\
+Chapter 5 -- Deterministic & 4 & 4 & 2\\
+Chapter 5 -- Piecewise stochastic & 4 & 4 & 2\\
+Chapter 5 -- Augmented OU SDE & 6 & 2 & 2\\
+\hline
+\end{tabular}
+\end{table}
+
+The deterministic and piecewise stochastic models contain
+four mass states and treat both manipulated and disturbance
+flows as external inputs. In the augmented SDE model, the
+two disturbance flows are included as additional states,
+leaving only the manipulated pump flows as external inputs.
+
+For the subsequent Kalman filter design, the identified
+model and the augmented SDE model are selected. Both can
+be expressed in the general stochastic state-space form
 \begin{align}
- K_k &= P_k^-C^\top(CP_k^-C^\top+R)^{-1},\\
- \hat x_k^+ &= \hat x_k^-+K_k(y_k-C\hat x_k^-),\\
- P_k^+ &= M_kP_k^-M_k^\top+K_kRK_k^\top,\\
- \hat x_{k+1}^- &= A\hat x_k^+ + Bu_k,\qquad
- P_{k+1}^-=AP_k^+A^\top+Q .
+    \delta x_{k+1}
+    &=A\delta x_k+B\delta u_k+w_k,\\
+    \delta y_k
+    &=C\delta x_k+v_k,\\
+    \delta z_k
+    &=C\delta x_k,
+    \label{eq:discrete_kalman_model}
 \end{align}
-The static filter uses the fixed point of the prior covariance recursion to compute a constant gain. Both filters update the state at every sample.
+where $w_k\sim\mathcal{N}(0,Q)$ and
+$v_k\sim\mathcal{N}(0,R)$ are mutually independent
+process and measurement noise sequences.
 
-In \texttt{Run62.m} the pumps remain at their nominal values for 20 minutes. The six-state P5 model generates the true trajectory. All filters receive the same measurements. Since the state coordinates differ, we compare the posterior levels $\hat z_k=C\hat x_k^+$ using
+Although both models have identical dimensions, their
+state representations differ. The augmented SDE model
+contains four physical tank masses and two disturbance
+flows, whereas the identified model contains internal
+states obtained from the transfer function realization.
+Consequently, different disturbance models are required
+for the Kalman filter design.
+
+\section{Kalman Filtering without Disturbance Steps}
+\label{sec:kalman_without_steps}
+
+Dynamic and static Kalman filters are designed for the
+identified model from Chapter 4 and the augmented SDE model
+from Chapter 5. The unknown disturbances are initially
+assumed to fluctuate around their nominal values without
+permanent step changes.
+
+\subsection{Dynamic and static Kalman filters}
+
+The dynamic Kalman filter recursively estimates the system
+states by combining the model predictions with the available
+measurements. For simplicity, the deviation notation is
+omitted in the following equations.
+
+At each sampling instant, the innovation and its covariance
+are calculated as
+\begin{align}
+    e_k &= y_k-C\hat{x}_{k|k-1},\\
+    R_{e,k} &= CP_{k|k-1}C^T+R.
+\end{align}
+
+The Kalman gain and filtered state estimate are obtained as
+\begin{align}
+    K_k &= P_{k|k-1}C^TR_{e,k}^{-1},\\
+    \hat{x}_{k|k} &= \hat{x}_{k|k-1}+K_ke_k.
+    \label{eq:kalman_measurement_update}
+\end{align}
+
+The filtered error covariance is calculated using the
+Joseph form to improve numerical robustness,
 \begin{equation}
- e_{i,k}=\hat z_{i,k}-z_{i,k},\qquad
- \mathrm{RMSE}_i=\sqrt{\frac{1}{N}\sum_{k=0}^{N-1}e_{i,k}^2},
- \qquad N=301 .
+    P_{k|k}=(I-K_kC)P_{k|k-1}(I-K_kC)^T+K_kRK_k^T.
 \end{equation}
 
-\begin{table}[htbp]
-\centering
-\caption{Level RMSE in cm without a permanent step, from \texttt{Results62.mat}.}
-\begin{tabular}{lrr}
-\hline
-Estimate & Tank 1 & Tank 2\\ \hline
-Measurement & 0.09745 & 0.09877\\
-P4 dynamic & 0.05648 & 0.07977\\
-P4 static & 0.05640 & 0.07971\\
-P5 dynamic & 0.04959 & 0.04901\\
-P5 static & 0.04987 & 0.04913\\ \hline
-\end{tabular}
-\end{table}
-
-The static P5 filter roughly halves the measurement RMSE in both tanks. The largest difference between models occurs in tank 2, where the static P4 error is $0.07971$ cm compared with $0.04913$ cm for P5. Changing the gain update within either model changes RMSE by less than $0.0003$ cm. P5 has an advantage here because its disturbance dynamics match the simulation.
-
-\section{Kalman filtering with a permanent disturbance step}
-In \texttt{Run63.m}, $F_3$ increases by $10\,\mathrm{cm^3/s}$ at $t=480\,\mathrm{s}$ while $F_4$ has no step. Both flows retain their stochastic fluctuations. The OU states tend back towards zero, so a sustained shift conflicts with the original P5 prediction. We add two random walks $b_{k+1}=b_k+\eta_k$ to each model. Their physical meaning differs.
-
-For P5, $b_k$ represents persistent inlet flow deviations. Let $E$ contain columns 3 and 4 of the piecewise-constant input matrix with two zero rows appended. For P4, $b_k$ instead represents a correction directly in the measured levels. The augmented matrices are
+The state estimate and covariance are subsequently
+propagated to the next sampling instant,
 \begin{align}
- A_{5,a}&=\begin{bmatrix}A_5&E\\0&I_2\end{bmatrix},
- & C_{5,a}&=\begin{bmatrix}C_5&0\end{bmatrix},\\
- A_{4,a}&=\begin{bmatrix}A_4&0\\0&I_2\end{bmatrix},
- & C_{4,a}&=\begin{bmatrix}C_4&I_2\end{bmatrix}.
+    \hat{x}_{k+1|k} &= A\hat{x}_{k|k}+Bu_k,\\
+    P_{k+1|k} &= AP_{k|k}A^T+Q.
+    \label{eq:kalman_time_update}
 \end{align}
-In each case $B_a=[B^\top\;0]^\top$ and $Q_a=\mathrm{diag}(Q,\sigma_b^2I_2)$. The increment standard deviations are $0.25\,\mathrm{cm^3/s}$ for P5 and $0.02\,\mathrm{cm}$ for P4. The corresponding initial bias standard deviations are $5\,\mathrm{cm^3/s}$ and $0.10\,\mathrm{cm}$. The unit eigenvalues allow a constant correction to persist when the innovation vanishes.
+
+For the static Kalman filter, the stationary prediction
+error covariance $P_\infty$ is obtained by solving the
+discrete algebraic Riccati equation,
+\begin{equation}
+\begin{aligned}
+    P_\infty={}&AP_\infty A^T+Q\\
+    &-AP_\infty C^T(CP_\infty C^T+R)^{-1}
+    CP_\infty A^T.
+\end{aligned}
+\label{eq:stationary_riccati}
+\end{equation}
+
+The corresponding stationary Kalman gain is
+\begin{equation}
+    K_\infty=P_\infty C^T(CP_\infty C^T+R)^{-1}.
+    \label{eq:stationary_kalman_gain}
+\end{equation}
+
+The static filter uses the same state estimation equations
+with $K_k=K_\infty$ throughout the simulation. This reduces
+the online computational effort since the covariance
+and Kalman gain are calculated in advance.
+
+\subsection{Disturbance modelling and initialization}
+\label{sec:kalman_disturbance_models}
+
+For the augmented SDE model, the unknown disturbance flows
+are described by the Ornstein--Uhlenbeck processes introduced
+in Chapter 2. Their discrete-time dynamics in deviation
+variables are
+\begin{equation}
+    \delta d_{k+1}=r\delta d_k+\eta_k,\qquad
+    r=e^{-T_s/60}\approx0.9355.
+\end{equation}
+
+Since $r<1$, the disturbances are mean-reverting and
+fluctuate around their nominal values of
+$20\,\mathrm{cm^3/s}$. The process-noise covariance
+$Q_5=Q_{\mathrm{SDE}}$ is obtained directly from
+\autoref{eq:discrete_sde_covariance}.
+
+The initial prediction error covariance is selected as
+\begin{equation}
+    P_{5,0|-1}=
+    \mathrm{diag}(20^2,20^2,20^2,20^2,5^2,5^2),
+\end{equation}
+corresponding to initial standard deviations of
+$20\,\mathrm{g}$ for the tank masses and
+$5\,\mathrm{cm^3/s}$ for the disturbance flows.
+
+The identified model does not explicitly describe the
+unknown disturbance flows. Their influence is therefore
+approximated by additive process noise. Since the identified
+states have no unique physical interpretation, the assumed
+level uncertainty is mapped into the state coordinates
+using the Moore--Penrose pseudoinverse $M=C_4^\dagger$,
+\begin{equation}
+    Q_4=0.05^2MM^T,\qquad
+    P_{4,0|-1}=0.10^2MM^T.
+    \label{eq:identified_kalman_covariance}
+\end{equation}
+
+These values correspond to an assumed process increment
+standard deviation of $0.05\,\mathrm{cm}$ and an initial
+level uncertainty of $0.10\,\mathrm{cm}$.
+
+For both models, the initial state estimates are zero
+in deviation variables and the measurement noise covariance
+is $R=0.01I_2\,\mathrm{cm^2}$.
+
+The principal difference between the two disturbance
+models is that the augmented SDE model explicitly accounts
+for the temporal correlation of the disturbance flows,
+whereas the identified model approximates their influence
+through white process noise.
+
+\subsection{Simulation and estimation accuracy}
+\label{sec:kalman_results_without_steps}
+
+The discrete-time SDE model from Chapter 5 is used as
+the reference plant. The simulation is performed over
+$20\,\mathrm{min}$ with $T_s=4\,\mathrm{s}$, corresponding
+to $300$ sampling intervals. Both pump flows are maintained
+at their nominal values of $300\,\mathrm{cm^3/s}$.
+
+
+
+\autoref{fig:kalman_level_estimation} presents the measured,
+true and estimated tank levels obtained using the augmented
+SDE model.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figures/Problem 6/61_Level_Estimation.png}
+    \caption{Dynamic and static Kalman filter estimates of
+    the level deviations in Tanks 1 and 2 using the
+    augmented SDE model.}
+    \label{fig:kalman_level_estimation}
+\end{figure}
+
+Both Kalman filters successfully attenuate the measurement
+noise while preserving the underlying level dynamics.
+The estimated levels closely follow the true trajectories,
+including the approximately $-2.2\,\mathrm{cm}$ deviation
+observed in Tank 2 after $3\,\mathrm{min}$.
+
+The dynamic and static Kalman filter estimates are nearly
+indistinguishable throughout the simulation. This behaviour
+is consistent with the convergence of the time-varying
+Kalman gain towards its stationary value. Consequently,
+the static Kalman filter provides a computationally
+attractive alternative for this operating condition.
+
+An additional advantage of the augmented SDE model is
+the ability to estimate the unmeasured disturbance flows
+$F_3$ and $F_4$, as illustrated in
+\autoref{fig:kalman_disturbance_estimation}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figures/Problem 6/61_Unknown_disturbance_estimation.png}
+    \caption{True and estimated disturbance flows $F_3$
+    and $F_4$ using the dynamic and static Kalman filters.}
+    \label{fig:kalman_disturbance_estimation}
+\end{figure}
+
+Both filters capture the general variations in the
+disturbance flows. However, the estimated disturbances
+exhibit smoother trajectories and a noticeable delay
+compared with the true disturbances.
+
+This behaviour is particularly evident in $F_4$ at
+approximately $2\,\mathrm{min}$, where the actual flow
+decreases to approximately $3\,\mathrm{cm^3/s}$,
+while the estimated flow remains considerably higher.
+
+The reduced estimation accuracy can be explained by
+the indirect influence of the disturbances on the
+measured outputs. Variations in $F_3$ and $F_4$ first
+affect the liquid accumulation in Tanks 3 and 4 before
+propagating to the measured levels in Tanks 1 and 2.
+Consequently, rapid disturbance fluctuations are
+attenuated by the tank dynamics, limiting the information
+available to the Kalman filter.
+
+Furthermore, the mean-reverting nature of the OU model
+causes the predicted disturbance flows to return towards
+their nominal values in the absence of sufficient
+measurement information.
+
+Despite these limitations, both filters provide accurate
+level estimates, demonstrating that accurate reconstruction
+of every disturbance fluctuation is unnecessary for
+effective estimation of the measured tank levels.
+
+\section{Kalman Filtering with Permanent Disturbance Steps}
+\label{sec:kalman_with_steps}
+
+The previous estimation experiment considered stochastic
+disturbances fluctuating around a fixed mean. In this section,
+a permanent increase of $10\,\mathrm{cm^3/s}$ is introduced
+in $F_3$ after $8\,\mathrm{min}$, while maintaining the
+stochastic fluctuations in both disturbance flows.
+
+The resulting disturbance vector is described by
+\begin{equation}
+    d_k=\bar{d}+\delta d_k+b_k,
+\end{equation}
+where $\bar{d}$ denotes the nominal disturbance flows,
+$\delta d_k$ represents the OU fluctuations and $b_k$
+represents the permanent disturbance offset,
+\begin{equation}
+    b_k=
+    \begin{cases}
+        [0,0]^T, & t_k<480\,\mathrm{s},\\
+        [10,0]^T, & t_k\geq480\,\mathrm{s}.
+    \end{cases}
+    \label{eq:permanent_disturbance_step}
+\end{equation}
+
+The mean-reverting disturbance model from
+\autoref{sec:kalman_without_steps} cannot independently
+maintain a permanent change in the disturbance mean.
+Consequently, additional integrating disturbance states
+are introduced to enable offset-free estimation.
+
+\subsection{Disturbance augmentation}
+\label{sec:disturbance_augmentation}
+
+The additional disturbance states are modelled as random
+walks,
+\begin{equation}
+    b_{k+1}=b_k+w_{b,k},\qquad
+    w_{b,k}\sim\mathcal{N}(0,Q_b).
+    \label{eq:random_walk_disturbance}
+\end{equation}
+
+The corresponding eigenvalues at unity allow the estimated
+disturbances to retain nonzero constant values without
+requiring persistent measurement corrections.
+
+\subsubsection{Linearized SDE model}
+
+For the physical model from Chapter 5, two additional
+states are introduced to represent the unknown permanent
+flow offsets. The augmented state vector becomes
+\begin{equation}
+    x_{5,a,k}=
+    \begin{bmatrix}
+        \delta\xi_k\\b_k
+    \end{bmatrix}
+    \in\mathbb{R}^{8}.
+\end{equation}
+
+The augmented system matrices are
+\begin{equation}
+    A_{5,a}=
+    \begin{bmatrix}
+        A_5&E_5\\
+        0&I_2
+    \end{bmatrix},\qquad
+    B_{5,a}=
+    \begin{bmatrix}
+        B_5\\0
+    \end{bmatrix},\qquad
+    C_{5,a}=
+    \begin{bmatrix}
+        C_5&0
+    \end{bmatrix},
+    \label{eq:augmented_physical_model}
+\end{equation}
+where
+\begin{equation}
+    E_5=
+    \begin{bmatrix}
+        E_{\mathrm{PC}}\\
+        0_{2\times2}
+    \end{bmatrix}.
+\end{equation}
+
+The matrix $E_{\mathrm{PC}}$ is obtained from the
+discrete-time piecewise stochastic model derived in
+\autoref{sec:zoh_discretization}. It describes the influence
+of constant disturbance-flow deviations on the tank masses
+over one sampling interval.
+
+The augmented process-noise covariance is selected as
+\begin{equation}
+    Q_{5,a}=
+    \begin{bmatrix}
+        Q_5&0\\
+        0&0.25^2I_2
+    \end{bmatrix}.
+\end{equation}
+
+The total disturbance-flow estimates are reconstructed as
+\begin{equation}
+    \hat{d}_{k|k}
+    =\bar{d}+\widehat{\delta d}_{k|k}
+    +\hat{b}_{k|k}.
+    \label{eq:total_disturbance_estimate}
+\end{equation}
+
+\subsubsection{Identified model}
+
+The identified model from Chapter 4 does not explicitly
+describe the relationship between the unknown disturbance
+flows and the tank levels. Therefore, integrating
+disturbances are introduced directly at the outputs.
+
+The resulting augmented system matrices are
+\begin{equation}
+    A_{4,a}=
+    \begin{bmatrix}
+        A_4&0\\
+        0&I_2
+    \end{bmatrix},\qquad
+    B_{4,a}=
+    \begin{bmatrix}
+        B_4\\0
+    \end{bmatrix},\qquad
+    C_{4,a}=
+    \begin{bmatrix}
+        C_4&I_2
+    \end{bmatrix}.
+    \label{eq:augmented_identified_model}
+\end{equation}
+
+The corresponding process-noise covariance is
+\begin{equation}
+    Q_{4,a}=
+    \begin{bmatrix}
+        Q_4&0\\
+        0&0.02^2I_2
+    \end{bmatrix}.
+\end{equation}
+
+The additional disturbance states represent persistent
+level deviations and therefore have units of $\mathrm{cm}$,
+whereas the disturbance states introduced in the physical
+model represent flow deviations in $\mathrm{cm^3/s}$.
+
+The selected random-walk intensities determine the
+trade-off between adaptation speed and noise sensitivity.
+Increasing the disturbance covariance enables faster
+adaptation to permanent changes at the expense of increased
+sensitivity to stochastic fluctuations.
+
+For both augmented models, detectability of the additional
+integrating modes is verified using the rank condition
+\begin{equation}
+    \mathrm{rank}
+    \begin{bmatrix}
+        I-A_a\\C_a
+    \end{bmatrix}=n_a,
+    \label{eq:augmented_detectability}
+\end{equation}
+where $n_a=8$ denotes the number of augmented states.
+Both models satisfy this condition.
+
+
+\FloatBarrier
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figures/Problem 6/63_level_estimation_errorP5.png}
+    \caption{Baseline and augmented Kalman filter estimation errors for the linearized SDE model from Chapter 5.}
+    \label{fig:kalman_error_p5}
+\end{figure}
+
+\FloatBarrier
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figures/Problem 6/63_level_estimation_errorP4.png}
+    \caption{Baseline and augmented Kalman filter estimation errors for the identified model from Chapter 4.}
+    \label{fig:kalman_error_p4}
+\end{figure}
+\FloatBarrier
+
+
+\section{Evaluation of Kalman Filters on Linear and Nonlinear Models}
+\label{sec:kalman_linear_nonlinear}
+
+To investigate the influence of linearization errors on
+the estimation accuracy, the Kalman filters designed in
+the previous sections are evaluated using both the linear
+and nonlinear four-tank models.
+
+The filter matrices and covariance parameters are retained
+for both reference plants. The nonlinear response is
+approximated by integrating the difference between the
+nonlinear and linearized mass balances using a fourth-order
+Runge--Kutta method, with linear interpolation of the
+sampled linear state trajectories.
+
+Identical disturbance and measurement noise realizations
+are applied to both plants to isolate the influence of
+the nonlinear dynamics. Both disturbance scenarios from
+the previous sections are considered.
+
+The resulting estimation accuracy is summarized in
+\autoref{tab:kalman_linear_nonlinear}.
+
 
 \begin{table}[htbp]
 \centering
-\caption{Step experiment from \texttt{Results63.mat}. Each pair gives tank 1 and tank 2 errors in cm. RMSE uses all 301 samples. Signed means use the 76 samples from 900 to 1200 s.}
-\small\setlength{\tabcolsep}{3pt}
-\begin{tabular}{lrrrr}
+\caption{Comparison of level estimation RMSE for the linear
+and nonlinear reference plants [cm].}
+\label{tab:kalman_linear_nonlinear}
+\begin{tabular}{|l|cc|cc|}
 \hline
-&\multicolumn{2}{c}{Full-run RMSE}&\multicolumn{2}{c}{Final mean error}\\
-Filter & Base & Augmented & Base & Augmented\\ \hline
-P4 dynamic & .1101, .0798 & .0675, .0672 & $-.1036,-.0056$ & $-.0057,-.0383$\\
-P4 static & .1101, .0797 & .0671, .0660 & $-.1036,-.0056$ & $-.0055,-.0390$\\
-P5 dynamic & .0581, .0490 & .0534, .0500 & $-.0340,-.0058$ & $-.0138,-.0137$\\
-P5 static & .0583, .0491 & .0537, .0497 & $-.0340,-.0058$ & $-.0143,-.0129$\\ \hline
+\rowcolor{blue!15}
+Method & \multicolumn{2}{c|}{Linear}
+& \multicolumn{2}{c|}{Nonlinear}\\
+\rowcolor{blue!15}
+& Tank 1 & Tank 2 & Tank 1 & Tank 2\\
+\hline
+\multicolumn{5}{|c|}{Without disturbance steps}\\
+\hline
+P4 -- Dynamic & 0.05648 & 0.07977 & 0.05647 & 0.07967\\
+P4 -- Static & 0.05640 & 0.07971 & 0.05640 & 0.07961\\
+P5 -- Dynamic & 0.04959 & 0.04901 & 0.04966 & 0.04944\\
+P5 -- Static & 0.04987 & 0.04913 & 0.04994 & 0.04956\\
+\hline
+\multicolumn{5}{|c|}{With disturbance steps}\\
+\hline
+P4 -- Baseline dynamic & 0.11009 & 0.07977 & 0.11100 & 0.07967\\
+P4 -- Baseline static & 0.11006 & 0.07971 & 0.11097 & 0.07961\\
+P5 -- Baseline dynamic & 0.05808 & 0.04901 & 0.05798 & 0.04944\\
+P5 -- Baseline static & 0.05832 & 0.04913 & 0.05822 & 0.04956\\
+\hline
+P4 -- Augmented dynamic & 0.06747 & 0.06719 & 0.06764 & 0.06729\\
+P4 -- Augmented static & 0.06709 & 0.06600 & 0.06726 & 0.06611\\
+P5 -- Augmented dynamic & 0.05337 & 0.05004 & 0.05316 & 0.05049\\
+P5 -- Augmented static & 0.05370 & 0.04974 & 0.05349 & 0.05018\\
+\hline
 \end{tabular}
 \end{table}
 
-The unaugmented static P4 filter underestimates tank 1 by about $0.104$ cm over the final five minutes. Adding the output correction reduces this to $0.0055$ cm and lowers the full-run RMSE by $39\%$. For static P5 the corresponding RMSE reduction is $8\%$. Tank 2 illustrates the trade-off. Allowing an additional flow bias where no step occurred slightly increases P5 RMSE. For P4 the tank 2 RMSE falls even though the final mean error grows in magnitude. A random walk can represent a constant offset, but a finite noisy record need not have zero mean error.
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{figures/Problem 6/Run64.png}
+    \caption{Comparison of the augmented dynamic Kalman
+    filter estimation errors for the linear and nonlinear
+    reference plants following a permanent disturbance
+    step at $t=8\,\mathrm{min}$.}
+    \label{fig:kalman_linear_nonlinear}
+\end{figure}
 
-\section{Evaluation on linear and nonlinear plants}
-We use the closed-loop simulations in \texttt{Run11.m} to test the static augmented filters under changing pump inputs. The linear and nonlinear plants receive the same noise sequences and the same inlet step. The tank 1 reference drops from $2$ cm to zero at $900$ s. For each of the three controllers we subtract the true levels (\texttt{Z}) from the posterior estimates (\texttt{Est}) in \texttt{Results11.mat} and compute RMSE over 300 samples.
+As illustrated in \autoref{fig:kalman_linear_nonlinear},
+the estimation errors obtained from the linear and
+nonlinear reference plants are nearly indistinguishable.
+The maximum absolute difference in RMSE across all
+investigated configurations is $0.00091\,\mathrm{cm}$,
+corresponding to a relative difference below $1\%$.
 
-\begin{table}[htbp]
-\centering
-\caption{Closed-loop estimation RMSE in cm. The controller number refers to the corresponding MPC problem.}
-\begin{tabular}{lcrrrr}
-\hline
-&&\multicolumn{2}{c}{Linear plant}&\multicolumn{2}{c}{Nonlinear plant}\\
-Filter & MPC & Tank 1 & Tank 2 & Tank 1 & Tank 2\\ \hline
-P4 & 8 & .06813 & .05761 & .06828 & .05749\\
-P4 & 9 & .06815 & .05760 & .06830 & .05749\\
-P4 & 10 & .06814 & .05763 & .06811 & .05757\\
-P5 & 8 & .05772 & .04988 & .05758 & .04983\\
-P5 & 9 & .05773 & .04987 & .05757 & .04982\\
-P5 & 10 & .05772 & .04987 & .05750 & .04988\\ \hline
-\end{tabular}
-\end{table}
+The small differences indicate that the linearization
+provides an accurate approximation of the nonlinear
+dynamics within the investigated operating range.
 
-For every controller and filter, replacing the linear plant with the nonlinear plant changes level RMSE by less than $0.0003$ cm. The static augmented P5 filter gives the lowest errors in both tanks across all three controller designs. Its flow states distinguish short-lived fluctuations from persistent inlet changes, whereas the P4 correction can absorb any source of level mismatch without identifying the responsible flow.
+The disturbance model has a considerably greater influence
+on the estimation accuracy than the linearization error.
+For the nonlinear plant, augmenting the identified dynamic
+Kalman filter reduces the Tank 1 RMSE from $0.11100$ to
+$0.06764\,\mathrm{cm}$, corresponding to a reduction of
+$39.1\%$. The corresponding reduction for the physical
+model is $8.3\%$.
 
-These results support using the static augmented P5 filter near this operating point. The closed-loop comparison changes the controller model together with the estimator, so it cannot isolate the effect of the filter alone. Larger excursions and repeated noise realizations would be needed to assess how far this conclusion extends.
+Furthermore, the mean estimation error in Tank 1 decreases
+from $-0.10504$ to $-0.00546\,\mathrm{cm}$ for the
+identified dynamic filter and from $-0.03424$ to
+$-0.01376\,\mathrm{cm}$ for the physical dynamic filter.
+These results demonstrate the effectiveness of integrating
+disturbance states in reducing persistent estimation offsets.
+
+The improvement is less consistent for Tank 2, where no
+permanent disturbance step is introduced. In particular,
+the additional disturbance states slightly increase the
+RMSE of the physical model, illustrating the trade-off
+between disturbance adaptation and estimation uncertainty.
+
+The static and dynamic Kalman filters exhibit similar
+performance for both reference plants. Consequently,
+the static Kalman filter based on the physical model
+provides a suitable compromise between estimation accuracy
+and computational effort for the investigated operating
+conditions.
+
+These conclusions are restricted to the considered
+operating range, since larger deviations from the nominal
+operating point may increase the influence of the
+nonlinear dynamics.

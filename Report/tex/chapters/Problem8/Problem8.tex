@@ -1,0 +1,457 @@
+\chapter{Unconstrained Model Predictive Control}
+\label{chap:unconstrained_mpc}
+
+Model Predictive Control (MPC) determines the manipulated
+inputs by minimizing an objective function over a finite
+prediction horizon. At each sampling instant, the future
+system behaviour is predicted using a mathematical model
+and the current state estimate. Only the first optimal
+control move is applied, and the optimization is repeated
+at the next sampling instant according to the receding
+horizon principle.
+
+This chapter considers an unconstrained linear MPC
+formulation based on the discrete-time state-space models
+obtained in Chapters 4 and 5.
+
+\section{Design of the Unconstrained MPC}
+\label{sec:unconstrained_mpc_design}
+
+The regulator is formulated using the discrete-time
+linear state-space model
+\begin{align}
+    x_{k+1}&=Ax_k+Bu_k,\\
+    z_k&=Cx_k,
+    \label{eq:mpc_discrete_model}
+\end{align}
+where all variables are expressed as deviations from
+the nominal operating point.
+
+The future process-noise increments are assumed to have
+zero conditional mean. The influence of the estimated
+disturbance states is included through the current
+state estimate $\hat{x}_{k|k}$.
+
+\subsection{Prediction model}
+\label{sec:mpc_prediction_model}
+
+Starting from the current state estimate, the predicted
+outputs over a prediction horizon of $N$ sampling
+intervals are obtained by recursively applying
+\autoref{eq:mpc_discrete_model},
+\begin{equation}
+    \hat{z}_{k+j|k}
+    =CA^j\hat{x}_{k|k}
+    +\sum_{i=0}^{j-1}CA^{j-1-i}B\hat{u}_{k+i|k},
+    \qquad j=1,\ldots,N.
+    \label{eq:mpc_recursive_prediction}
+\end{equation}
+
+The predicted outputs and future manipulated inputs
+are collected into the stacked vectors
+\begin{equation}
+    Z_k=
+    \begin{bmatrix}
+        \hat{z}_{k+1|k}\\
+        \hat{z}_{k+2|k}\\
+        \vdots\\
+        \hat{z}_{k+N|k}
+    \end{bmatrix},
+    \qquad
+    U_k=
+    \begin{bmatrix}
+        \hat{u}_{k|k}\\
+        \hat{u}_{k+1|k}\\
+        \vdots\\
+        \hat{u}_{k+N-1|k}
+    \end{bmatrix}.
+\end{equation}
+
+Using the Markov parameters derived in
+\autoref{sec:linearized_markov_parameters}, the stacked
+output predictions can be expressed as
+\begin{equation}
+    Z_k=\Phi_x\hat{x}_{k|k}+\Gamma U_k
+    =b_k+\Gamma U_k,
+    \label{eq:mpc_stacked_prediction}
+\end{equation}
+where
+\begin{equation}
+    \Phi_x=
+    \begin{bmatrix}
+        CA\\
+        CA^2\\
+        \vdots\\
+        CA^N
+    \end{bmatrix},
+    \qquad
+    \Gamma=
+    \begin{bmatrix}
+        H_1&0&\cdots&0\\
+        H_2&H_1&\cdots&0\\
+        \vdots&\vdots&\ddots&\vdots\\
+        H_N&H_{N-1}&\cdots&H_1
+    \end{bmatrix},
+    \label{eq:mpc_prediction_matrices}
+\end{equation}
+with
+\begin{equation}
+    H_i=CA^{i-1}B,\qquad
+    b_k=\Phi_x\hat{x}_{k|k}.
+\end{equation}
+
+The vector $b_k$ represents the predicted output
+trajectory for zero future input deviations, while
+$\Gamma U_k$ represents the contribution of the future
+control actions.
+
+\subsection{Objective function}
+\label{sec:mpc_objective}
+
+The objective function consists of three contributions
+penalizing output tracking errors, deviations from the
+preferred manipulated inputs and changes in the
+manipulated inputs,
+\begin{equation}
+    \phi=\phi_z+\phi_u+\phi_{\Delta u}.
+    \label{eq:mpc_objective}
+\end{equation}
+
+The individual contributions are defined as
+\begin{align}
+    \phi_z&=
+    \frac{1}{2}\sum_{j=1}^{N}
+    \left\|W_z(\hat{z}_{k+j|k}-r_{k+j})\right\|_2^2,\\
+    \phi_u&=
+    \frac{1}{2}\sum_{j=0}^{N-1}
+    \left\|W_u(\hat{u}_{k+j|k}-\bar{u}_{k+j})\right\|_2^2,\\
+    \phi_{\Delta u}&=
+    \frac{1}{2}\sum_{j=0}^{N-1}
+    \left\|W_{\Delta u}\Delta\hat{u}_{k+j|k}\right\|_2^2.
+\end{align}
+
+The weighting matrices $W_z$, $W_u$ and $W_{\Delta u}$
+determine the relative importance of accurate reference
+tracking, maintaining preferred operating conditions
+and avoiding excessive control movements.
+
+The stacked input increments are expressed as
+\begin{equation}
+    \Delta U_k=\Lambda U_k-I_0u_{k-1},
+    \label{eq:mpc_input_increments}
+\end{equation}
+where
+\begin{equation}
+    \Lambda=
+    \begin{bmatrix}
+        I&0&\cdots&0\\
+        -I&I&\cdots&0\\
+        \vdots&\ddots&\ddots&\vdots\\
+        0&\cdots&-I&I
+    \end{bmatrix},
+    \qquad
+    I_0=
+    \begin{bmatrix}
+        I\\0\\\vdots\\0
+    \end{bmatrix}.
+\end{equation}
+
+The inclusion of the previously applied input $u_{k-1}$
+ensures that the first predicted control movement is
+calculated relative to the actual operating condition.
+
+\subsection{Quadratic formulation}
+\label{sec:mpc_quadratic_formulation}
+
+Introducing the stacked reference trajectory $R_k$,
+the preferred input trajectory $\bar{U}_k$ and the
+block-diagonal weighting matrices
+\begin{equation}
+    \bar{W}_z=I_N\otimes W_z,\qquad
+    \bar{W}_u=I_N\otimes W_u,\qquad
+    \bar{W}_{\Delta u}=I_N\otimes W_{\Delta u},
+\end{equation}
+the objective function can be expressed as
+\begin{equation}
+\begin{aligned}
+    \phi={}&
+    \frac{1}{2}\|\bar{W}_z(\Gamma U_k-c_k)\|_2^2\\
+    &+\frac{1}{2}\|\bar{W}_u(U_k-\bar{U}_k)\|_2^2\\
+    &+\frac{1}{2}\|\bar{W}_{\Delta u}
+    (\Lambda U_k-I_0u_{k-1})\|_2^2,
+\end{aligned}
+\label{eq:mpc_stacked_objective}
+\end{equation}
+where $c_k=R_k-b_k$ and $\otimes$ denotes the
+Kronecker product.
+
+Expanding the quadratic terms gives the unconstrained
+optimization problem
+\begin{equation}
+    \min_{U_k}\quad
+    \phi=\frac{1}{2}U_k^THU_k+g_k^TU_k+\rho_k,
+    \label{eq:mpc_unconstrained_qp}
+\end{equation}
+where $\rho_k$ is independent of the decision variables
+and can therefore be omitted during optimization.
+
+The Hessian matrix is given by
+\begin{equation}
+\begin{aligned}
+    H={}&\Gamma^T\bar{W}_z^T\bar{W}_z\Gamma
+    +\bar{W}_u^T\bar{W}_u\\
+    &+\Lambda^T\bar{W}_{\Delta u}^T
+    \bar{W}_{\Delta u}\Lambda.
+\end{aligned}
+\label{eq:mpc_hessian}
+\end{equation}
+
+The linear objective coefficient is expressed as
+\begin{equation}
+    g_k=M_zc_k+M_u\bar{U}_k+M_{\Delta u}u_{k-1},
+    \label{eq:mpc_gradient_vector}
+\end{equation}
+with
+\begin{align}
+    M_z&=-\Gamma^T\bar{W}_z^T\bar{W}_z,\\
+    M_u&=-\bar{W}_u^T\bar{W}_u,\\
+    M_{\Delta u}&=-\Lambda^T\bar{W}_{\Delta u}^T
+    \bar{W}_{\Delta u}I_0.
+\end{align}
+
+For the unconstrained problem, the first-order
+optimality condition is
+\begin{equation}
+    \nabla_{U_k}\phi=HU_k+g_k=0.
+\end{equation}
+
+Since the selected input weighting matrix is positive
+definite, the Hessian is positive definite and the
+optimization problem has a unique minimizer,
+\begin{equation}
+    U_k^*=-H^{-1}g_k.
+    \label{eq:mpc_unconstrained_solution}
+\end{equation}
+
+\section{Controller Design for the Identified and Linearized Models}
+\label{sec:unconstrained_mpc_models}
+
+Two unconstrained MPC regulators are designed using the
+identified model from Chapter 4 and the linearized SDE
+model from Chapter 5. Identical controller settings are
+selected to allow a consistent comparison between the
+two prediction models.
+
+\begin{table}[htbp]
+\centering
+\caption{Design parameters for the unconstrained MPC regulators.}
+\label{tab:unconstrained_mpc_parameters}
+\begin{tabular}{|l|c|}
+\hline
+\rowcolor{blue!15}
+Parameter & Value\\
+\hline
+Sampling time, $T_s$ & $4\,\mathrm{s}$\\
+Prediction horizon, $N$ & 60\\
+Prediction time, $NT_s$ & $240\,\mathrm{s}$\\
+Output tracking weight, $W_z$ & $I_2$\\
+Input deviation weight, $W_u$ & $0.01I_2$\\
+Input movement weight, $W_{\Delta u}$ & $0.10I_2$\\
+Number of states, $n_x$ & 6\\
+Number of inputs, $n_u$ & 2\\
+Number of outputs, $n_z$ & 2\\
+Number of decision variables & 120\\
+\hline
+\end{tabular}
+\end{table}
+
+The prediction horizon of $240\,\mathrm{s}$ covers
+approximately three dominant tank time constants at
+the selected operating point and captures a substantial
+part of the cross-coupling dynamics.
+
+The output tracking weight is selected to prioritize
+reference tracking. The smaller input deviation weight
+allows the pump flows to deviate from their nominal
+values when required, while the input movement penalty
+discourages abrupt changes in the manipulated variables.
+
+Since the weighting matrices appear within squared
+Euclidean norms, their corresponding quadratic penalty
+coefficients are
+\begin{equation}
+    W_z^TW_z=I_2,\qquad
+    W_u^TW_u=10^{-4}I_2,\qquad
+    W_{\Delta u}^TW_{\Delta u}=10^{-2}I_2.
+\end{equation}
+
+For both models, the resulting prediction and optimization
+matrices have dimensions
+\begin{equation}
+    \Phi_x\in\mathbb{R}^{120\times6},\qquad
+    \Gamma\in\mathbb{R}^{120\times120},\qquad
+    H\in\mathbb{R}^{120\times120}.
+\end{equation}
+
+\section{MATLAB Implementation and Prediction}
+\label{sec:unconstrained_mpc_implementation}
+
+The unconstrained MPC is implemented in \texttt{Run8.m}
+using three functions that separate the controller design,
+online optimization and output prediction.
+
+\subsection{Controller design}
+
+The function \texttt{mpcDesign} constructs the prediction
+matrices $\Phi_x$ and $\Gamma$ from the supplied
+discrete-time state-space matrices and prediction horizon.
+
+The Markov parameters are calculated recursively and
+assembled into the lower block-triangular prediction
+matrix. Subsequently, the input increment matrix,
+stacked weighting matrices and Hessian are constructed.
+
+The matrices $H$, $M_z$, $M_u$ and $M_{\Delta u}$ are
+independent of the current state estimate and reference
+trajectory. Consequently, these matrices are computed
+once during controller initialization and stored for
+subsequent regulator evaluations.
+
+\subsection{Control computation}
+
+The function \texttt{mpcCompute} receives the current
+state estimate, previously applied input, reference
+trajectory and preferred input trajectory.
+
+The free response $b_k$ is initially calculated, followed
+by the reference correction $c_k=R_k-b_k$. The linear
+objective coefficient is then evaluated using
+\autoref{eq:mpc_gradient_vector}.
+
+The optimal input sequence is obtained by solving the
+linear system $HU_k^*=-g_k$ using the MATLAB command
+
+\begin{verbatim}
+U = -(mpc.H\g);
+\end{verbatim}
+
+This avoids explicitly computing the inverse of the
+Hessian matrix. Since the optimization problem is
+unconstrained, a general-purpose QP solver is unnecessary
+for this formulation.
+
+According to the receding horizon principle, only the
+first two elements of the optimal input sequence are
+selected as the current control action,
+\begin{equation}
+    u_k^*=
+    \begin{bmatrix}I_2&0&\cdots&0\end{bmatrix}U_k^*.
+\end{equation}
+
+\subsection{Output prediction}
+
+The function \texttt{mpcPredict} evaluates the predicted
+output trajectory using \autoref{eq:mpc_stacked_prediction}.
+When no future input sequence is supplied, the function
+returns the free response,
+\begin{equation}
+    b_k=\Phi_x\hat{x}_{k|k}.
+\end{equation}
+
+Following optimization, the complete predicted output
+trajectory is obtained as
+\begin{equation}
+    Z_k^*=b_k+\Gamma U_k^*.
+\end{equation}
+
+This allows the anticipated effect of the optimal control
+sequence on both tank levels to be evaluated before
+applying the first control move.
+
+
+\begin{table}[htbp]
+\centering
+\caption{First optimal pump flows and optimality residuals
+for the unconstrained MPC regulators.}
+\label{tab:unconstrained_first_move}
+\begin{tabular}{|l|cc|}
+\hline
+\rowcolor{blue!15}
+Parameter & Chapter 4 & Chapter 5\\
+\hline
+$F_1$ [cm$^3$/s] & 316.93 & 316.91\\
+$F_2$ [cm$^3$/s] & 299.66 & 299.66\\
+Optimality residual & $6.106\times10^{-16}$ & $2.776\times10^{-16}$\\
+\hline
+\end{tabular}
+\end{table}
+
+The numerical accuracy of the optimization is evaluated
+using the infinity norm of the first-order optimality
+condition,
+\begin{equation}
+    \epsilon_{\mathrm{opt}}
+    =\|HU_k^*+g_k\|_{\infty}.
+    \label{eq:mpc_optimality_residual}
+\end{equation}
+
+As shown in \autoref{tab:unconstrained_first_move},
+both regulators achieve optimality residuals of the
+order of $10^{-16}$, confirming that the first-order
+optimality condition is satisfied within numerical
+precision.
+
+Both regulators increase $F_1$ by approximately
+$16.9\,\mathrm{cm^3/s}$ to raise the liquid level in
+Tank 1, while slightly decreasing $F_2$ to compensate
+for the cross-coupling effect of $F_1$ on Tank 2
+through Tank 4.
+
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{figures/Problem8/Run8.png}
+    \caption{Predicted level deviations over the
+    $240\,\mathrm{s}$ prediction horizon for the
+    unconstrained MPC regulators based on the identified
+    and linearized models.}
+    \label{fig:unconstrained_mpc_predictions}
+\end{figure}
+
+\autoref{fig:unconstrained_mpc_predictions} presents the
+predicted level trajectories obtained from the optimal
+input sequences. Both regulators predict nearly identical
+responses, consistent with the similarity between their
+Markov parameters established in Chapter 5.
+
+The predicted level deviation in Tank 1 reaches the
+desired reference of $2\,\mathrm{cm}$ after approximately
+$60\,\mathrm{s}$, followed by a small overshoot.
+The interaction between the two controlled outputs
+remains limited, with the predicted deviation in Tank 2
+remaining below $0.06\,\mathrm{cm}$ throughout the
+prediction horizon.
+
+Towards the end of the prediction horizon, the predicted
+level deviation in Tank 1 decreases to approximately
+$1.89\,\mathrm{cm}$, while the deviation in Tank 2
+increases. This behaviour is consistent with the finite
+prediction horizon, the absence of a terminal penalty
+and the competing penalties on input deviations and
+input movements.
+
+The predicted trajectories correspond to a single
+regulator evaluation. Consequently, the deviations
+observed towards the end of the prediction horizon
+cannot be directly interpreted as closed-loop
+steady-state offsets. During closed-loop operation,
+the optimization problem is repeatedly solved using
+updated state estimates.
+
+Although the unconstrained formulation provides a
+computationally efficient analytical solution, it does
+not explicitly enforce physical pump limitations or
+restrictions on input movements. Larger reference
+changes may therefore result in infeasible control
+actions, motivating the introduction of input constraints
+in the following chapter.

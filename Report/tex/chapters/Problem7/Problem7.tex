@@ -1,0 +1,71 @@
+\chapter{QP Solver Interface}
+\label{chap:qp_solver}
+
+The implementation of constrained linear MPC requires
+the solution of a quadratic programming (QP) problem
+at each sampling instant. A general QP solver interface
+is therefore implemented using MATLAB's \texttt{quadprog}
+function.
+
+\section{Mathematical Formulation and Implementation}
+\label{sec:qp_formulation}
+
+The convex quadratic programming problem is formulated as
+\begin{equation}
+    \begin{aligned}
+        \min_{x\in\mathbb{R}^{n}}\quad
+        &\phi(x)=\frac{1}{2}x^THx+g^Tx\\
+        \mathrm{s.t.}\quad
+        &l\leq x\leq u,\\
+        &b_l\leq Ax\leq b_u,
+    \end{aligned}
+    \label{eq:general_qp}
+\end{equation}
+where $H$ is a symmetric positive semidefinite Hessian
+matrix, $g$ is the linear objective coefficient vector
+and $x$ contains the decision variables.
+
+The solver interface is implemented in
+\texttt{qpsolver.m} using the function signature
+
+\begin{verbatim}
+[x,info] = qpsolver(H,g,l,u,A,bl,bu,xinit)
+\end{verbatim}
+
+Since \texttt{quadprog} accepts linear inequality
+constraints in the form $A_{\mathrm{ineq}}x
+\leq b_{\mathrm{ineq}}$, the two-sided constraints
+in \autoref{eq:general_qp} are reformulated as
+\begin{equation}
+    \underbrace{
+    \begin{bmatrix}
+        A\\-A
+    \end{bmatrix}}_{A_{\mathrm{ineq}}}
+    x\leq
+    \underbrace{
+    \begin{bmatrix}
+        b_u\\-b_l
+    \end{bmatrix}}_{b_{\mathrm{ineq}}}.
+    \label{eq:qp_constraint_conversion}
+\end{equation}
+
+Only inequalities corresponding to finite bounds are
+retained. The lower and upper bounds on the decision
+variables are supplied directly to \texttt{quadprog}.
+
+To eliminate numerical asymmetry, the Hessian matrix
+is symmetrized prior to optimization,
+\begin{equation}
+    H\leftarrow\frac{1}{2}(H+H^T).
+\end{equation}
+
+The active-set algorithm is selected to allow the use
+of an initial guess $x_{\mathrm{init}}$. This is
+particularly relevant for MPC applications, where
+information from the previous optimal solution can be
+used to initialize subsequent optimization problems.
+
+The function returns the optimal decision vector $x$
+and a structure \texttt{info} containing the objective
+function value, solver exit flag and additional
+optimization diagnostics.

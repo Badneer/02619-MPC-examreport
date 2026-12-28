@@ -252,8 +252,7 @@ For the controlled outputs of the stochastic model, we have exactly the same exp
 \section{Stochastic Nonlinear Model (SDE)}
 
 
-In 2.2 we tackled the stochastic model with an immediate change in the meaurement at a specific point of time (time intervals), at this chapter the Ornstein--Uhlenbeck (OU) process is applied.
-This selection was made to allow stochastic fluctuations to the system around a mean value as the baseline. In contrast with the Browinia motion, the OU enables mean reversion and finite stationary variance, which is the most appropriate model for flow disturbances around their nominal values. 
+In Section 2.2, new values of $F_3$ and $F_4$ are drawn every 20 s and held constant over each interval. The tank levels evolve continuously, and measurement noise is added every 4 s. Here, an Ornstein--Uhlenbeck (OU) process models disturbances that fluctuate around their nominal flows with mean reversion and finite stationary variance.
 
 \subsection{Dynamics of the System}
 
@@ -441,3 +440,19 @@ z(t)=h(x(t),p)=
 % δυναμικής του συστήματος, ενώ ο
 % measurement noise επηρεάζει μόνο
 % τις τιμές που λαμβάνουν οι αισθητήρες.
+
+\section{Open-Loop Simulation}
+
+All three models start at the same steady state. During the first 5 min the pump flows are constant, so the deterministic levels stay at equilibrium while the stochastic levels vary with $F_3$ and $F_4$. At 5 min, increasing $F_1$ raises $h_1$ directly and $h_2$ more slowly through tank 4. At 10 min, increasing $F_2$ has the corresponding direct effect on $h_2$ and indirect effect on $h_1$ through tank 3. At 15 min, $F_1$ returns to its initial value while $F_2$ remains elevated (Figure~\ref{fig:p24-open-loop}).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.49\linewidth]{figures/Problem2/inputs.pdf}\hfill
+    \includegraphics[width=0.49\linewidth]{figures/Problem2/disturbances.pdf}\\[0.6em]
+    \includegraphics[width=0.49\linewidth]{figures/Problem2/outputs.pdf}\hfill
+    \includegraphics[width=0.49\linewidth]{figures/Problem2/measurements.pdf}
+    \caption{Pump inputs and disturbance flows (top). Lower-tank levels for all three models and sampled measurements for the OU model (bottom).}
+    \label{fig:p24-open-loop}
+\end{figure}
+
+The tank dynamics smooth the independent 20 s disturbance steps. In the OU model, disturbances are correlated over time and can drive longer excursions. In this realization, the maximum deviation of $h_2$ from the deterministic response was 1.97 cm for the OU model and 0.56 cm for the piecewise-constant model. The scatter around the OU level trajectories comes from sensor noise ($\sigma_y=0.1$ cm).

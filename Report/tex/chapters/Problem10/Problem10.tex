@@ -1,0 +1,435 @@
+\chapter{MPC with Input Constraints and Soft Output Constraints}
+\label{chap:soft_constrained_mpc}
+
+The input-constrained MPC developed in Chapter 9 ensures
+that the manipulated inputs satisfy the specified pump
+capacity and movement restrictions. However, the predicted
+liquid levels may still exceed the desired operating limits.
+
+Introducing hard output constraints may render the
+optimization problem infeasible when the available
+control actions are insufficient to satisfy the output
+requirements. Consequently, soft output constraints are
+introduced to permit controlled violations of the desired
+level limits while retaining hard input constraints.
+
+\section{Design of the MPC with Soft Output Constraints}
+\label{sec:soft_mpc_design}
+
+\subsection{Soft output constraints}
+
+The desired output constraints over the prediction
+horizon are expressed as
+\begin{equation}
+    Z_{\min}\leq Z_k\leq Z_{\max}.
+    \label{eq:desired_output_constraints}
+\end{equation}
+
+Two nonnegative slack vectors, $S_k$ and $T_k$, are
+introduced to represent violations of the lower and
+upper output limits, respectively,
+\begin{equation}
+    Z_{\min}-S_k\leq Z_k\leq Z_{\max}+T_k,
+    \qquad S_k,T_k\geq0.
+    \label{eq:soft_output_constraints}
+\end{equation}
+
+Substituting the stacked prediction model from
+\autoref{eq:mpc_stacked_prediction} gives
+\begin{align}
+    \Gamma U_k+S_k&\geq Z_{\min}-b_k,\\
+    \Gamma U_k-T_k&\leq Z_{\max}-b_k.
+    \label{eq:soft_output_prediction_constraints}
+\end{align}
+
+When both slack vectors are zero, the predicted outputs
+satisfy the specified operating limits. Positive slack
+variables allow deviations from these limits at an
+additional cost in the objective function.
+
+\subsection{Extended objective function}
+
+The objective function from Chapter 8 is extended with
+linear and quadratic penalties on the slack variables,
+\begin{equation}
+    \phi=\phi_z+\phi_u+\phi_{\Delta u}
+    +\phi_s+\phi_t,
+    \label{eq:soft_mpc_objective}
+\end{equation}
+where
+\begin{align}
+    \phi_s&=
+    w_1\mathbf{1}^TS_k+
+    \frac{1}{2}w_2^2S_k^TS_k,\\
+    \phi_t&=
+    w_1\mathbf{1}^TT_k+
+    \frac{1}{2}w_2^2T_k^TT_k.
+\end{align}
+
+The linear penalty discourages the introduction of
+slack, including small violations, while the quadratic
+penalty progressively increases the marginal cost of
+larger violations.
+
+The penalty parameters therefore determine the trade-off
+between reference tracking and satisfaction of the
+desired output limits.
+
+\subsection{Augmented quadratic programming formulation}
+
+Introducing the augmented decision vector
+\begin{equation}
+    X_k=
+    \begin{bmatrix}
+        U_k\\
+        S_k\\
+        T_k
+    \end{bmatrix},
+\end{equation}
+the optimization problem can be expressed in the
+standard quadratic programming form,
+\begin{equation}
+    \min_{X_k}\quad
+    \frac{1}{2}X_k^TH_aX_k+g_{a,k}^TX_k.
+    \label{eq:soft_mpc_qp}
+\end{equation}
+
+The augmented Hessian and linear objective coefficient
+are given by
+\begin{equation}
+    H_a=
+    \begin{bmatrix}
+        H&0&0\\
+        0&w_2^2I&0\\
+        0&0&w_2^2I
+    \end{bmatrix},
+    \qquad
+    g_{a,k}=
+    \begin{bmatrix}
+        g_k\\
+        w_1\mathbf{1}\\
+        w_1\mathbf{1}
+    \end{bmatrix}.
+    \label{eq:soft_mpc_hessian}
+\end{equation}
+
+The bounds on the decision variables are
+\begin{equation}
+    \begin{bmatrix}
+        U_{\min}\\0\\0
+    \end{bmatrix}
+    \leq
+    \begin{bmatrix}
+        U_k\\S_k\\T_k
+    \end{bmatrix}
+    \leq
+    \begin{bmatrix}
+        U_{\max}\\ \infty\\ \infty
+    \end{bmatrix}.
+    \label{eq:soft_mpc_variable_bounds}
+\end{equation}
+
+Combining the input movement constraints from
+\autoref{eq:stacked_movement_constraints} with the
+soft output constraints gives
+\begin{equation}
+\begin{bmatrix}
+    \Delta U_{\min}+I_0u_{k-1}\\
+    Z_{\min}-b_k\\
+    -\infty
+\end{bmatrix}
+\leq
+\begin{bmatrix}
+    \Lambda&0&0\\
+    \Gamma&I&0\\
+    \Gamma&0&-I
+\end{bmatrix}
+\begin{bmatrix}
+    U_k\\S_k\\T_k
+\end{bmatrix}
+\leq
+\begin{bmatrix}
+    \Delta U_{\max}+I_0u_{k-1}\\
+    \infty\\
+    Z_{\max}-b_k
+\end{bmatrix}.
+\label{eq:soft_mpc_constraints}
+\end{equation}
+
+The augmented formulation preserves the convexity of
+the original optimization problem. Provided that the
+hard input constraints admit a feasible input sequence,
+the introduction of unrestricted nonnegative slack
+variables ensures that the output constraints cannot
+independently cause infeasibility.
+
+
+\section{Controller Design for the Identified and Linearized Models}
+\label{sec:soft_mpc_models}
+
+The soft-constrained MPC regulators are designed for
+the identified model from Chapter 4 and the linearized
+SDE model from Chapter 5.
+
+The prediction horizon, sampling time, objective
+weighting matrices and hard input constraints from
+the previous chapters are retained. The additional
+slack penalty parameters are selected as
+\begin{equation}
+    w_1=0.1,\qquad w_2=2.
+\end{equation}
+
+The same penalty parameters are applied to both
+controlled outputs and to violations of the lower
+and upper output constraints.
+
+Two different sets of output limits are investigated
+to evaluate the influence of soft constraints on the
+optimal control trajectories.
+
+\begin{table}[htbp]
+\centering
+\caption{Soft output constraints expressed as level
+deviations from the nominal operating point.}
+\label{tab:soft_output_limits}
+\begin{tabular}{|l|cc|}
+\hline
+\rowcolor{blue!15}
+Parameter [cm] & Case A & Case B\\
+\hline
+Minimum Tank 1 deviation & -1.00 & -1.00\\
+Maximum Tank 1 deviation & 3.00 & 1.50\\
+Minimum Tank 2 deviation & -0.50 & -0.05\\
+Maximum Tank 2 deviation & 0.50 & 0.05\\
+\hline
+Tank 1 reference & 2.00 & 2.00\\
+Tank 2 reference & 0.00 & 0.00\\
+\hline
+\end{tabular}
+\end{table}
+
+Case A introduces sufficiently wide output limits to
+verify that the controller reproduces the solution
+obtained in Chapter 9 when the output constraints
+are inactive.
+
+Case B introduces tighter operating limits. In
+particular, the upper limit of Tank 1 is selected
+below the desired reference, creating a direct
+conflict between reference tracking and output
+constraint satisfaction.
+
+For a prediction horizon of $N=60$, the augmented
+decision vector contains $120$ manipulated input
+variables, $120$ lower slack variables and $120$
+upper slack variables, resulting in a total of
+$360$ decision variables.
+
+
+\section{MATLAB Implementation and Prediction}
+\label{sec:soft_mpc_implementation}
+
+The soft-constrained MPC is implemented in
+\texttt{Run10.m} by extending the controller design
+and computation functions developed in Chapter 9.
+
+\subsection{Controller design}
+
+The function \texttt{mpcDesign} retains the prediction
+matrices and objective coefficients of the
+input-constrained regulator.
+
+The Hessian matrix is augmented with the quadratic
+slack penalties using the MATLAB command
+
+\begin{verbatim}
+mpc.Hqp = blkdiag(mpc.H,w2^2*E,w2^2*E);
+\end{verbatim}
+
+where \texttt{E} denotes an identity matrix of
+dimension $120\times120$.
+
+The augmented constraint matrix, variable bounds and
+linear slack penalties are constructed during controller
+initialization and stored for subsequent optimization.
+
+\subsection{Control computation}
+
+The function \texttt{mpcCompute} evaluates the free
+response and linear objective coefficient using the
+current state estimate and reference trajectory.
+
+The constraint bounds are updated according to
+\autoref{eq:soft_mpc_constraints}. A feasible initial
+guess is constructed by repeating the previously
+applied admissible input over the prediction horizon
+and calculating the corresponding output predictions
+$Z_0$.
+
+The initial slack variables are determined as
+\begin{align}
+    S_0&=\max(Z_{\min}-Z_0,0),\\
+    T_0&=\max(Z_0-Z_{\max},0),
+\end{align}
+where the maximum is evaluated elementwise.
+
+The augmented optimization problem is subsequently
+solved using the QP solver interface developed in
+Chapter 7. The optimal decision vector is separated
+into the input sequence and the two slack vectors,
+and the first optimal control move is selected.
+
+\subsection{Output prediction}
+
+The function \texttt{mpcPredict} evaluates the predicted
+liquid levels using the optimal input sequence,
+\begin{equation}
+    Z_k^*=\Phi_x\hat{x}_{k|k}+\Gamma U_k^*.
+\end{equation}
+
+The implementation additionally verifies that the
+optimal slack variables correspond to the actual
+predicted output violations,
+\begin{align}
+    S_k^*&=\max(Z_{\min}-Z_k^*,0),\\
+    T_k^*&=\max(Z_k^*-Z_{\max},0).
+    \label{eq:optimal_slack_verification}
+\end{align}
+
+These relationships follow from the positive slack
+penalties, since any unnecessary slack would increase
+the objective function without improving the predicted
+output trajectory.
+
+\section{Numerical Verification and Discussion}
+\label{sec:soft_mpc_results}
+
+The regulators are evaluated using the same nominal
+initial conditions and reference change as in Chapters
+8 and 9. Both output constraint scenarios are investigated
+for each prediction model.
+
+The maximum difference between the optimal input
+sequences obtained in Chapters 9 and 10 is calculated as
+\begin{equation}
+    \epsilon_U=
+    \left\|U_{k,10}^*-U_{k,9}^*\right\|_{\infty}.
+    \label{eq:soft_mpc_input_difference}
+\end{equation}
+
+The resulting predicted peak level deviations, maximum
+upper slack variables and input differences are
+summarized in \autoref{tab:soft_mpc_results}.
+
+\begin{table}[htbp]
+\centering
+\caption{Numerical results for the MPC with hard input
+constraints and soft output constraints.}
+\label{tab:soft_mpc_results}
+\begin{tabular}{|l|cccc|}
+\hline
+\rowcolor{blue!15}
+Parameter & P4 -- A & P5 -- A & P4 -- B & P5 -- B\\
+\hline
+$F_1(0)$ [cm$^3$/s]
+& 310.00 & 310.00 & 310.00 & 310.00\\
+$F_2(0)$ [cm$^3$/s]
+& 300.15 & 300.15 & 300.17 & 300.17\\
+\hline
+Peak $\delta h_1$ [cm]
+& 2.0218 & 2.0190 & 1.6095 & 1.6091\\
+Peak $\delta h_2$ [cm]
+& 0.05602 & 0.05885 & 0.05000 & 0.05000\\
+\hline
+Maximum $T_1$ [cm]
+& 0 & 0 & 0.10949 & 0.10912\\
+Maximum $T_2$ [cm]
+& 0 & 0 & 0 & 0\\
+\hline
+$\epsilon_U$ [cm$^3$/s]
+& 0 & 0 & 9.0940 & 9.0805\\
+Solver exit flag
+& 1 & 1 & 1 & 1\\
+\hline
+\end{tabular}
+\end{table}
+
+All four optimization problems converge successfully
+with an exit flag of $1$. The maximum violation of the
+augmented QP constraints is $8.88\times10^{-16}$,
+indicating numerical feasibility within machine
+precision. All lower slack variables remain zero,
+and upper slack values below numerical tolerance are
+reported as zero.
+
+\subsection{Case A: Inactive output constraints}
+
+For Case A, the predicted liquid levels remain within
+the specified operating limits throughout the prediction
+horizon. Consequently, all slack variables are zero
+and the additional penalty terms do not contribute
+to the objective function.
+
+Both regulators reproduce the optimal input sequences
+obtained in Chapter 9, with $\epsilon_U=0$ to the
+reported numerical precision.
+
+This confirms that the introduction of soft output
+constraints preserves the original input-constrained
+solution whenever its predicted outputs satisfy the
+specified limits.
+
+\subsection{Case B: Active output constraints}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{figures/Problem10/10_P5.png}
+    \caption{Predicted level deviations, slack variables
+    and optimal pump flows for the linearized SDE model
+    under Case B. The predicted levels are compared
+    with the input-constrained MPC from Chapter 9.}
+    \label{fig:soft_mpc_case_b}
+\end{figure}
+
+As illustrated in \autoref{fig:soft_mpc_case_b}, the
+introduction of tighter output constraints substantially
+modifies the predicted level trajectory of Tank 1.
+
+The desired reference of $2\,\mathrm{cm}$ exceeds the
+specified upper limit of $1.5\,\mathrm{cm}$. Consequently,
+the regulator must balance the improvement in reference
+tracking against the additional cost associated with
+violating the upper output constraint.
+
+For the physical model, the maximum predicted level
+deviation decreases from $2.0190\,\mathrm{cm}$ to
+$1.6091\,\mathrm{cm}$, corresponding to a reduction
+of approximately $20.3\%$. The resulting maximum upper
+slack is $0.10912\,\mathrm{cm}$, consistent with the
+difference between the predicted peak and the specified
+upper limit.
+
+The identified model exhibits similar behaviour, reaching
+a maximum predicted deviation of $1.6095\,\mathrm{cm}$
+with a corresponding upper slack of $0.10949\,\mathrm{cm}$.
+
+For Tank 2, both regulators restrict the maximum
+predicted deviation to $0.05\,\mathrm{cm}$ without
+requiring significant slack. The upper output constraint
+is therefore active but satisfied within numerical
+precision.
+
+Although the first command of Pump 1 remains limited
+to $310\,\mathrm{cm^3/s}$ by the hard input movement
+constraint, the subsequent optimal input trajectories
+differ from those obtained in Chapter 9 by up to
+$9.0940\,\mathrm{cm^3/s}$ and $9.0805\,\mathrm{cm^3/s}$
+for the identified and physical models, respectively.
+
+The results demonstrate that soft output constraints
+allow the regulator to accommodate conflicting operating
+objectives while preserving the hard actuator constraints.
+Increasing the slack penalties would place greater
+emphasis on satisfying the output limits, whereas
+decreasing them would allow greater violations in
+favour of reference tracking.

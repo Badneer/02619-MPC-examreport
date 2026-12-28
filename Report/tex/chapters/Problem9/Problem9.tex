@@ -1,0 +1,363 @@
+\chapter{Input-Constrained Model Predictive Control}
+\label{chap:input_constrained_mpc}
+
+The unconstrained MPC formulation developed in Chapter 8
+does not explicitly account for physical actuator
+limitations. In practical applications, the pump flows
+are restricted by their operating capacities and the
+maximum allowable changes between consecutive sampling
+instants.
+
+The unconstrained formulation is therefore extended
+by introducing constraints on both the manipulated
+inputs and their movements.
+
+\section{Design of the Input-Constrained MPC}
+\label{sec:input_constrained_design}
+
+The prediction model and objective function derived
+in \autoref{chap:unconstrained_mpc} are retained.
+The optimization problem is extended by introducing
+linear inequality constraints that define the feasible
+input trajectories over the prediction horizon.
+
+\subsection{Input magnitude constraints}
+
+The physical pump flows are subject to lower and upper
+bounds,
+\begin{equation}
+    F_{\min}\leq F_{k+j|k}\leq F_{\max},
+    \qquad j=0,\ldots,N-1.
+    \label{eq:physical_input_constraints}
+\end{equation}
+
+Since the controller operates in deviation variables,
+the physical constraints are transformed according to
+\begin{equation}
+    u_{\min}=F_{\min}-u_s,\qquad
+    u_{\max}=F_{\max}-u_s.
+\end{equation}
+
+The corresponding stacked input constraints become
+\begin{equation}
+    U_{\min}\leq U_k\leq U_{\max},
+    \label{eq:stacked_input_constraints}
+\end{equation}
+where
+\begin{equation}
+    U_{\min}=\mathbf{1}_N\otimes u_{\min},\qquad
+    U_{\max}=\mathbf{1}_N\otimes u_{\max}.
+\end{equation}
+
+\subsection{Input movement constraints}
+
+Additional constraints are imposed on the allowable
+changes in the pump flows between consecutive sampling
+instants,
+\begin{equation}
+    \Delta u_{\min}\leq
+    \Delta\hat{u}_{k+j|k}\leq
+    \Delta u_{\max}.
+\end{equation}
+
+Using the stacked input increment formulation derived
+in \autoref{eq:mpc_input_increments}, the movement
+constraints are expressed as
+\begin{equation}
+    \Delta U_{\min}
+    \leq\Lambda U_k-I_0u_{k-1}
+    \leq\Delta U_{\max}.
+\end{equation}
+
+Rearranging gives
+\begin{equation}
+    \Delta U_{\min}+I_0u_{k-1}
+    \leq\Lambda U_k
+    \leq\Delta U_{\max}+I_0u_{k-1}.
+    \label{eq:stacked_movement_constraints}
+\end{equation}
+
+The inclusion of the previously applied input ensures
+that the first optimized control movement also satisfies
+the specified movement limits.
+
+While the input movement penalty introduced in Chapter 8
+discourages excessive control actions, the present
+constraints explicitly enforce the maximum allowable
+movement throughout the prediction horizon.
+
+\subsection{Quadratic programming formulation}
+
+Combining the objective function from
+\autoref{eq:mpc_unconstrained_qp} with the input
+magnitude and movement constraints gives
+\begin{equation}
+\begin{aligned}
+    \min_{U_k}\quad
+    &\frac{1}{2}U_k^THU_k+g_k^TU_k\\
+    \mathrm{s.t.}\quad
+    &U_{\min}\leq U_k\leq U_{\max},\\
+    &\Delta U_{\min}+I_0u_{k-1}
+    \leq\Lambda U_k\\
+    &\hspace{2.8cm}\leq
+    \Delta U_{\max}+I_0u_{k-1}.
+\end{aligned}
+\label{eq:input_constrained_qp}
+\end{equation}
+
+The Hessian matrix and linear objective coefficient
+remain unchanged from the unconstrained formulation.
+However, the analytical solution obtained from the
+unconstrained first-order optimality condition may
+violate the imposed constraints.
+
+Consequently, the optimization problem is solved using
+the QP solver interface developed in
+\autoref{chap:qp_solver}. Since the Hessian is positive
+definite and all constraints are linear, the resulting
+optimization problem is strictly convex and admits a
+unique optimal solution whenever the feasible set is
+nonempty.
+
+\section{Controller Design for the Identified and Linearized Models}
+\label{sec:input_constrained_models}
+
+The input-constrained MPC regulators are designed for
+the identified model from Chapter 4 and the linearized
+SDE model from Chapter 5.
+
+The sampling time, prediction horizon and weighting
+matrices specified in \autoref{tab:unconstrained_mpc_parameters}
+are retained to isolate the influence of the input
+constraints.
+
+The physical pump limits are selected consistently
+with the PID implementation in Chapter 3. A maximum
+input movement of $10\,\mathrm{cm^3/s}$ per sampling
+interval is additionally imposed to investigate the
+effect of actuator movement restrictions.
+
+\begin{table}[htbp]
+\centering
+\caption{Input constraints for the constrained MPC regulators.}
+\label{tab:mpc_input_constraints}
+\begin{tabular}{|l|cc|}
+\hline
+\rowcolor{blue!15}
+Parameter & Pump 1 & Pump 2\\
+\hline
+Nominal flow [cm$^3$/s] & 300 & 300\\
+Minimum flow [cm$^3$/s] & 0 & 0\\
+Maximum flow [cm$^3$/s] & 500 & 500\\
+Minimum deviation [cm$^3$/s] & -300 & -300\\
+Maximum deviation [cm$^3$/s] & 200 & 200\\
+Minimum movement [cm$^3$/s] & -10 & -10\\
+Maximum movement [cm$^3$/s] & 10 & 10\\
+\hline
+\end{tabular}
+\end{table}
+
+The optimization problem retains $120$ decision
+variables corresponding to the two manipulated inputs
+over the $60$ sampling intervals. The formulation
+includes $120$ two-sided input bounds and $120$
+two-sided input movement constraints.
+
+\section{MATLAB Implementation and Prediction}
+\label{sec:constrained_mpc_implementation}
+
+The input-constrained MPC is implemented in
+\texttt{Run9.m} by extending the three functions
+developed in Chapter 8.
+
+\subsection{Controller design}
+
+The function \texttt{mpcDesign} retains the prediction
+matrices, Hessian and objective coefficients from the
+unconstrained formulation. The function additionally
+constructs the stacked lower and upper input bounds
+and the maximum allowable input movements.
+
+The matrices $\Lambda$ and $I_0$ are stored in the
+controller structure to enable the movement constraints
+to be updated at each sampling instant.
+
+\subsection{Control computation}
+
+The function \texttt{mpcCompute} calculates the free
+response and linear objective coefficient using the
+current state estimate and reference trajectory.
+
+The lower and upper bounds associated with the input
+movements are subsequently calculated as
+\begin{align}
+    b_l&=I_0u_{k-1}-\Delta U_{\max},\\
+    b_u&=I_0u_{k-1}+\Delta U_{\max},
+\end{align}
+where symmetric movement limits are assumed.
+
+The optimization problem is solved using the QP
+solver interface from Chapter 7 through the following
+MATLAB command,
+
+\begin{verbatim}
+[U,info] = qpsolver(m.H,g,m.lb,m.ub,...
+                    m.Lambda,bl,bu,xinit);
+\end{verbatim}
+
+The initial guess is constructed by repeating the
+previously applied input over the prediction horizon,
+\begin{equation}
+    U_{\mathrm{init}}
+    =\mathbf{1}_N\otimes u_{k-1}.
+\end{equation}
+
+This provides a feasible initial trajectory whenever
+the previously applied input satisfies the magnitude
+constraints, since the corresponding input movements
+are zero.
+
+Following successful optimization, the first two
+elements of the optimal input sequence are selected
+as the current control action.
+
+\subsection{Output prediction}
+
+The function \texttt{mpcPredict} retains the prediction
+equation introduced in Chapter 8,
+\begin{equation}
+    Z_k^*=\Phi_x\hat{x}_{k|k}+\Gamma U_k^*.
+\end{equation}
+
+The imposed constraints influence the predicted output
+trajectory through the optimal input sequence, while
+the underlying prediction model remains unchanged.
+
+\section{Numerical Verification and Discussion}
+\label{sec:input_constrained_results}
+
+The constrained regulators are evaluated using the
+same initial conditions and reference change as in
+Chapter 8. The reference level of Tank 1 is increased
+by $2\,\mathrm{cm}$, while the reference level of
+Tank 2 remains unchanged.
+
+The first optimal pump commands and solver diagnostics
+are summarized in \autoref{tab:constrained_first_move}.
+
+\begin{table}[htbp]
+\centering
+\caption{First optimal pump commands and solver
+diagnostics for the input-constrained MPC regulators.}
+\label{tab:constrained_first_move}
+\begin{tabular}{|l|cc|}
+\hline
+\rowcolor{blue!15}
+Parameter & Chapter 4 & Chapter 5\\
+\hline
+$F_1$ [cm$^3$/s] & 310.0000 & 310.0000\\
+$F_2$ [cm$^3$/s] & 300.1460 & 300.1495\\
+$\Delta F_1$ [cm$^3$/s] & 10.0000 & 10.0000\\
+$\Delta F_2$ [cm$^3$/s] & 0.1460 & 0.1495\\
+Solver exit flag & 1 & 1\\
+Maximum constraint violation & 0 & 0\\
+\hline
+\end{tabular}
+\end{table}
+
+Both optimization problems converge successfully with
+an exit flag of $1$ and zero maximum constraint
+violation. The input movement constraint of Pump 1
+is active at the first sampling instant for both
+prediction models.
+
+\FloatBarrier
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{figures/Problem9/9_Levels_Flows_Moves.png}
+    \caption{Predicted level deviations, physical pump
+    flows and input movements for the input-constrained
+    MPC regulators based on the identified and
+    linearized models.}
+    \label{fig:constrained_mpc_predictions}
+\end{figure}
+\FloatBarrier
+
+As illustrated in \autoref{fig:constrained_mpc_predictions},
+both regulators predict nearly identical level and
+input trajectories. The predicted level deviation in
+Tank 1 reaches approximately $2\,\mathrm{cm}$ after
+$60\,\mathrm{s}$, while the predicted deviation in
+Tank 2 remains below $0.06\,\mathrm{cm}$ throughout
+the prediction horizon.
+
+The movement constraint of Pump 1 is active during
+the first three predicted control moves, corresponding
+to pump flows of $310$, $320$ and $330\,\mathrm{cm^3/s}$.
+At $t=12\,\mathrm{s}$, the optimal movement decreases
+to approximately $6.68\,\mathrm{cm^3/s}$, indicating
+that the upper movement constraint is no longer active.
+
+The predicted flow of Pump 1 subsequently reaches
+approximately $342\,\mathrm{cm^3/s}$, while Pump 2
+decreases to approximately $285\,\mathrm{cm^3/s}$.
+Both pump flows remain within their physical operating
+limits throughout the prediction horizon.
+
+
+\subsection{Comparison with unconstrained MPC}
+\label{sec:constrained_unconstrained_comparison}
+
+\FloatBarrier
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{figures/Problem9/9_vs_8.png}
+    \caption{Comparison of predicted pump flows for
+    unconstrained and input-constrained MPC during
+    the first $60\,\mathrm{s}$ of the prediction horizon.}
+    \label{fig:constrained_vs_unconstrained}
+\end{figure}
+
+\FloatBarrier
+
+\autoref{fig:constrained_vs_unconstrained} illustrates
+the influence of the input constraints on the optimal
+pump trajectories.
+
+The unconstrained regulator based on the identified
+model requests an initial increase of
+$16.93\,\mathrm{cm^3/s}$ in Pump 1, exceeding the
+specified movement limit by $69.3\%$. The constrained
+regulator restricts this increase to
+$10\,\mathrm{cm^3/s}$, resulting in a more gradual
+increase in the pump flow.
+
+The constrained optimization also modifies the
+trajectory of Pump 2, although its movement constraint
+remains inactive. In particular, the first command
+changes from $299.66\,\mathrm{cm^3/s}$ in the
+unconstrained formulation to approximately
+$300.15\,\mathrm{cm^3/s}$ in the constrained formulation.
+This demonstrates how the multivariable optimization
+redistributes the control effort when one manipulated
+input becomes restricted.
+
+The differences between the constrained and
+unconstrained trajectories gradually decrease as the
+initial movement restrictions become inactive.
+The physical magnitude constraints remain inactive
+for the considered reference change.
+
+As an additional numerical verification, the movement
+constraints are removed while retaining the input
+magnitude constraints. The resulting optimal input
+sequences reproduce the unconstrained solutions from
+Chapter 8 within an infinity-norm tolerance of $10^{-4}$,
+confirming the consistency of the two implementations.
+
+Overall, the input-constrained formulation maintains
+similar predicted tracking performance while ensuring
+that the imposed actuator limitations are satisfied.
+However, the formulation does not explicitly restrict
+the predicted liquid levels, motivating the introduction
+of soft output constraints in Chapter 10.
