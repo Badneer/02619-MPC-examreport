@@ -169,8 +169,10 @@ nDist = tf/Td;
 
 Dvalues = dbar + d_std.*randn(2,nDist);
 
-% Keep inlet disturbances nonnegative
-Dvalues = max(Dvalues,0);
+% Clipping at zero would change the Gaussian disturbance distribution.
+if any(Dvalues(:) < 0)
+    warning('Negative disturbance flow encountered. Gaussian samples were retained.');
+end
 
 for k = 1:N-1
 

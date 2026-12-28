@@ -122,11 +122,8 @@ nIntervals = (N-1)/stepsPerInterval;
 
 for k = 1:nIntervals
 
-    % Random disturbance values
+    % Independent Gaussian draw d_k ~ N(d_mean,Qd), held for Td seconds.
     dk = d_mean + d_std.*randn(2,1);
-
-    % Prevent negative disturbance inlet flows
-    dk = max(dk,0);
 
     % Time indices for current disturbance interval
     i0 = (k-1)*stepsPerInterval + 1;
@@ -147,6 +144,11 @@ for k = 1:nIntervals
 end
 
 D(end,:) = D(end-1,:);
+
+% Clipping at zero would change the Gaussian disturbance distribution.
+if any(D(:) < 0)
+    warning('Negative disturbance flow encountered. Gaussian samples were retained.');
+end
 
 %% ---------------------------------------------------------
 % Calculate all four tank levels
