@@ -1,0 +1,194 @@
+\chapter{Closed-Loop Simulations}
+\label{chap:closed_loop_simulations}
+
+In the previous chapters, the MPC controllers were designed and evaluated individually through optimization problems around the nominal operating point. This chapter explores the behavior of these systems in closed-loop simulation under stochastic disturbances, measurement noise, and reference changes.
+
+The three controllers developed in chapters 8, 9, and 10 are used in both linear and non-linear forms (using both the identified model from
+Chapter 4 and the linearized SDE model from Chapter 5
+as prediction models).
+
+\section{Simulation Set-up}
+
+The simulations are implemented in \texttt{Run11.m}
+using the stationary augmented Kalman filters developed
+in \autoref{sec:kalman_with_steps}.
+
+
+The state estimates are updated at each $T_s$ through the measured liquid levels. Consequently, the MPC regulator handles the estimation and determines the optimal input sequence, and the first control move is applied to the system for the next sampling interval.
+
+The state estimate is therefore corrected, and the procedure is repeated.
+
+Both linear and nonlinear systems are simulated using the explicit Euler method with an integration step of 0.25 s, which corresponds to 16 integration steps per controller $T_s$.
+
+Identical disturbance and measurement noise realizations
+are applied to all twelve experiments to ensure a
+consistent comparison between the different controller
+configurations.
+
+\begin{table}[htbp]
+\centering
+\caption{Closed-loop simulation parameters.}
+\label{tab:closed_loop_parameters}
+\begin{tabular}{|l|c|}
+\hline
+\rowcolor{blue!15}
+Parameter & Value\\
+\hline
+Simulation duration & $1200\,\mathrm{s}$\\
+Sampling time, $T_s$ & $4\,\mathrm{s}$\\
+Integration step, $\Delta t$ & $0.25\,\mathrm{s}$\\
+Number of control intervals & 300\\
+Prediction horizon, $N$ & 60\\
+Prediction time & $240\,\mathrm{s}$\\
+Nominal pump flows & $300\,\mathrm{cm^3/s}$\\
+Nominal disturbance flows & $20\,\mathrm{cm^3/s}$\\
+Disturbance standard deviation & $5\,\mathrm{cm^3/s}$\\
+Measurement standard deviation & $0.1\,\mathrm{cm}$\\
+Disturbance step in $F_3$ & $10\,\mathrm{cm^3/s}$\\
+Disturbance step time & $480\,\mathrm{s}$\\
+Reference return time & $900\,\mathrm{s}$\\
+\hline
+\end{tabular}
+\end{table}
+
+The reference trajectory is selected to investigate
+both setpoint tracking and disturbance rejection,
+\begin{equation}
+    r(t)=
+    \begin{cases}
+        [2,0]^T, & 0\leq t<900\,\mathrm{s},\\
+        [0,0]^T, & 900\leq t\leq1200\,\mathrm{s}.
+    \end{cases}
+    \label{eq:closed_loop_reference}
+\end{equation}
+
+The current reference is assumed constant throughout
+each prediction horizon. Consequently, the controllers
+have no advance knowledge of the reference change at
+$t=900\,\mathrm{s}$.
+
+Both disturbance flows follow the OU dynamics introduced
+in Chapter 2. A permanent increase of
+$10\,\mathrm{cm^3/s}$ is additionally introduced in
+$F_3$ at $t=480\,\mathrm{s}$.
+
+The controller weighting matrices and input constraints
+are retained from Chapters 8 and 9. For MPC 10, the
+tighter output constraints corresponding to Case B
+in \autoref{tab:soft_output_limits} are applied.
+
+\section{Closed-Loop Simulation Results}
+\label{sec:closed_loop_results}
+
+The closed-loop performance of the three MPC formulations
+is investigated using both the identified and physical
+prediction models. Particular attention is given to
+reference tracking, disturbance rejection, manipulated
+input behaviour and satisfaction of the imposed
+constraints.
+
+\autoref{fig:p4_nonlinear_closed_loop} and
+\autoref{fig:p5_nonlinear_closed_loop} present the
+closed-loop responses obtained using the nonlinear
+plant. The corresponding linear plant responses are
+provided in the appendix.
+
+\FloatBarrier
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.90\textwidth]{figures/Problem 11/P4_Nonlinear.png}
+    \caption{Closed-loop liquid level deviations and
+    manipulated pump flows for the nonlinear plant
+    using the identified prediction model from
+    Chapter 4.}
+    \label{fig:p4_nonlinear_closed_loop}
+\end{figure}
+
+\FloatBarrier
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.90\textwidth]{figures/Problem 11/P5_Nonlinear.png}
+    \caption{Closed-loop liquid level deviations and
+    manipulated pump flows for the nonlinear plant
+    using the physical prediction model from Chapter 5.}
+    \label{fig:p5_nonlinear_closed_loop}
+\end{figure}
+
+\FloatBarrier
+
+The black dashed lines represent the reference
+trajectories, while the red dotted lines indicate
+the displayed soft output constraints. The vertical
+dotted line at $t=480\,\mathrm{s}$ represents the
+introduction of the permanent disturbance step in $F_3$.
+
+Animated closed-loop responses for all four combinations
+of prediction models and simulated plants are included
+in the supplementary electronic material.
+
+
+\section{Discussion of Controller Performance}
+\label{sec:closed_loop_discussion}
+
+Both prediction models successfully regulate the liquid
+levels around the desired operating conditions despite
+the presence of stochastic disturbances and measurement
+noise.
+
+The controllers based on the physical model exhibit
+smaller deviations from the reference, particularly
+following the permanent disturbance step. For MPC 9,
+the maximum level deviation in Tank 1 reaches approximately
+$2.43\,\mathrm{cm}$ using the identified model and
+$2.24\,\mathrm{cm}$ using the physical model.
+
+This behaviour is consistent with the state estimation
+results obtained in Chapter 6. The physical model
+explicitly accounts for the dynamics of the unknown
+disturbance flows, allowing their influence on the
+future liquid levels to be predicted.
+
+The improved tracking performance is accompanied by
+more frequent adjustments of the manipulated pump
+flows, particularly for Pump 2. This illustrates the
+trade-off between disturbance compensation and
+actuator activity.
+
+The permanent increase in $F_3$ at $t=480\,\mathrm{s}$
+introduces additional water into Tank 3, which
+subsequently increases the inlet flow of Tank 1.
+
+The controllers compensate for this disturbance
+primarily by reducing $F_1$. Due to the hydraulic
+coupling of the system, reducing $F_1$ also decreases
+the inlet flow to Tank 4 and consequently affects
+Tank 2. The regulators therefore adjust $F_2$ to
+compensate for this interaction.
+
+\subsection{Comparison of linear and nonlinear plants}
+
+The closed-loop responses obtained using the linear
+and nonlinear plants are nearly identical for all
+investigated controller configurations. The main
+characteristics of the responses, including reference
+tracking, disturbance rejection and manipulated input
+trajectories, are preserved across both plant models.
+
+These observations are consistent with the linearization
+results obtained in Chapter 5 and the state estimation
+results presented in Chapter 6. The investigated
+operating conditions remain within a region where
+the linearized dynamics provide an accurate approximation
+of the nonlinear four-tank system.
+
+Overall, MPC 9 provides a favourable compromise between
+reference tracking and actuator feasibility, while
+MPC 10 provides additional flexibility when restricting
+the liquid levels is of greater importance.
+
+Larger deviations from the nominal operating point
+may increase the influence of nonlinear dynamics and
+reduce the accuracy of the linear predictions. This
+motivates the investigation of nonlinear MPC in
+Chapter 12.

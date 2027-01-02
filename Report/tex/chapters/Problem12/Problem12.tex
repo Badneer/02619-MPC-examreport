@@ -1,0 +1,496 @@
+\chapter{Nonlinear MPC based on stochastic differential equations}
+\label{chap:nonlinear_mpc}
+
+In this problem, a nonlinear MPC model is designed based on stochastic differential equations. This model is used for state estimation, parameter identification, and prediction.
+
+\section{Continuous-discrete mathematical model}
+\label{sec:continuous_discrete_model}
+
+The state vector, manipulated inputs and controlled outputs
+are defined as
+
+\begin{equation}
+    x(t) =
+    \begin{bmatrix}
+        m_1 & m_2 & m_3 & m_4 & F_3 & F_4
+    \end{bmatrix}^{T},
+    \qquad
+    u(t) =
+    \begin{bmatrix}
+        F_1 \\ F_2
+    \end{bmatrix},
+    \qquad
+    z(t) =
+    \begin{bmatrix}
+        h_1 \\ h_2
+    \end{bmatrix}.
+\end{equation}
+
+The continuous-discrete stochastic model is expressed as
+
+\begin{align}
+    dx(t) &= f(x(t),u(t),\theta)\,dt + G\,dW(t),
+    \label{eq:nonlinear_sde}\\
+    y_k &= Cx(t_k) + v_k,
+    \label{eq:nonlinear_measurement}\\
+    z(t) &= Cx(t),
+\end{align}
+
+where $W(t)$ is a two-dimensional standard Wiener process and
+$v_k \sim \mathcal{N}(0,R)$ represents the measurement noise.
+The parameter vector $\theta$ contains the two flow distribution
+coefficients $\gamma_1$ and $\gamma_2$.
+
+The nonlinear drift function is given by
+
+\begin{equation}
+    f(x,u,\theta) =
+    \begin{bmatrix}
+        \rho(\gamma_1 F_1 + q_3 - q_1)\\
+        \rho(\gamma_2 F_2 + q_4 - q_2)\\
+        \rho((1-\gamma_2)F_2 + F_3 - q_3)\\
+        \rho((1-\gamma_1)F_1 + F_4 - q_4)\\
+        \lambda(\mu_3-F_3)\\
+        \lambda(\mu_4-F_4)
+    \end{bmatrix},
+    \label{eq:nonlinear_drift}
+\end{equation}
+
+where the outlet flows are calculated using Torricelli's law,
+
+\begin{equation}
+    q_i = a_i\sqrt{2gh_i}
+    = a_i\sqrt{\frac{2gm_i}{\rho A_i}},
+    \qquad i=1,\ldots,4.
+\end{equation}
+
+The disturbances $F_3$ and $F_4$ are described by
+Ornstein--Uhlenbeck processes with a mean flow of
+$20~\mathrm{cm^3/s}$, a stationary standard deviation of
+$5~\mathrm{cm^3/s}$ and a time constant of $60~\mathrm{s}$.
+
+The diffusion matrix and the measurement noise covariance
+are therefore given by
+
+\begin{equation}
+    G =
+    \begin{bmatrix}
+        0_{4\times2}\\
+        \sigma_d\sqrt{2\lambda}I_2
+    \end{bmatrix},
+    \qquad
+    R = 0.01I_2,
+\end{equation}
+
+where $\lambda=1/60~\mathrm{s^{-1}}$ and
+$\sigma_d=5~\mathrm{cm^3/s}$.
+
+Since only the liquid levels in the two lower tanks are
+measured, the measurement matrix is
+
+\begin{equation}
+    C =
+    \begin{bmatrix}
+        \frac{1}{\rho A_1} & 0 & 0 & 0 & 0 & 0\\
+        0 & \frac{1}{\rho A_2} & 0 & 0 & 0 & 0
+    \end{bmatrix}.
+\end{equation}
+
+The measurements are obtained at a sampling time of
+$T_s=4~\mathrm{s}$, while the manipulated inputs are kept
+constant between consecutive sampling instants.
+
+
+\section{Continuous-discrete Extended Kalman Filter}
+\label{sec:extended_kalman_filter}
+
+The problem requires the generation of a model with a continuous-discrete extended Kalman filter (EKF) which is implemented to estimate the liquid levels of the four tanks and the two unmeasured disturbance flows $F_3$ and $F_4$.
+
+
+The EKF designed is using the nonlinear model in \autoref{eq:nonlinear_sde} to  predict the state estimates between measurements. The error covariance matrix is predicted through a local linearization of the nonlinear model.
+
+\subsection{Time update}
+
+Between two consecutive sampling instants, the state
+estimate and the error covariance matrix are propagated
+according to
+
+\begin{align}
+    \frac{d\hat{x}(t)}{dt}
+    &= f(\hat{x}(t),u_k,\theta),\\
+    \frac{dP(t)}{dt}
+    &= A(t)P(t)+P(t)A(t)^T+GG^T,
+\end{align}
+
+where the Jacobian matrix is evaluated along the estimated
+state trajectory,
+
+\begin{equation}
+    A(t) =
+    \left.
+    \frac{\partial f(x,u,\theta)}{\partial x}
+    \right|_{x=\hat{x}(t),\,u=u_k}.
+\end{equation}
+
+The state estimate and covariance matrix are integrated
+simultaneously using the fourth-order Runge--Kutta method
+with an integration step of $0.25~\mathrm{s}$.
+
+\subsection{Measurement update}
+
+When a new measurement becomes available, the innovation
+and its covariance are calculated as
+
+\begin{align}
+    e_k &= y_k-C\hat{x}_{k|k-1},\\
+    S_k &= CP_{k|k-1}C^T+R.
+\end{align}
+
+The Kalman gain and the updated state estimate are
+subsequently obtained from
+
+\begin{align}
+    K_k &= P_{k|k-1}C^TS_k^{-1},\\
+    \hat{x}_{k|k}
+    &= \hat{x}_{k|k-1}+K_ke_k.
+\end{align}
+
+The covariance matrix is updated using the Joseph form
+to improve numerical stability,
+
+\begin{equation}
+    P_{k|k} =
+    (I-K_kC)P_{k|k-1}(I-K_kC)^T
+    +K_kRK_k^T.
+\end{equation}
+
+The filter is initialized at the nominal operating point
+with the initial covariance matrix
+
+\begin{equation}
+    P_0 = \mathrm{diag}
+    \left(20^2,20^2,20^2,20^2,5^2,5^2\right).
+\end{equation}
+
+\subsection{Simulation and discussion}
+
+The EKF is evaluated through two stochastic simulations
+of $20~\mathrm{min}$ each. The nonlinear plant is simulated
+using the Euler--Maruyama method with an integration step
+of $0.25~\mathrm{s}$.
+
+In the first simulation, both pump flows are maintained
+at their nominal values of $300~\mathrm{cm^3/s}$.
+The variations in the liquid levels are therefore caused
+by the stochastic disturbances.
+
+In the second simulation, the first pump flow is increased
+to $330~\mathrm{cm^3/s}$ between $200$ and $600~\mathrm{s}$,
+while the second pump flow is decreased to
+$270~\mathrm{cm^3/s}$ between $600$ and $1000~\mathrm{s}$.
+This allows the performance of the EKF to be evaluated
+during changes in the operating conditions.
+
+\FloatBarrier
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{figures/Problem 12/12.2/122_Test1.png}
+    \caption{Continuous-discrete EKF estimation of the liquid
+    levels and disturbance flows under nominal pump flows.}
+    \label{fig:ekf_test1}
+\end{figure}
+\FloatBarrier
+
+As illustrated in \autoref{fig:ekf_test1}, the EKF accurately
+estimates the liquid levels in the two lower tanks while
+reducing the effect of measurement noise. The estimated
+levels in the upper tanks also follow the actual trajectories,
+although larger deviations are observed during rapid changes
+in the disturbance flows.
+
+The estimated disturbances capture the general trends of
+$F_3$ and $F_4$, while rapid fluctuations are attenuated
+and estimated with a delay. This behaviour is expected,
+since the disturbances are not directly measured and their
+effects must propagate through the upper tanks before
+becoming observable in the lower tank measurements.
+
+\FloatBarrier
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{figures/Problem 12/12.2/122_Test2.png}
+    \caption{Continuous-discrete EKF estimation of the liquid
+    levels and disturbance flows in the presence of step
+    changes in the manipulated inputs.}
+    \label{fig:ekf_test2}
+\end{figure}
+\FloatBarrier
+
+In the second simulation, shown in \autoref{fig:ekf_test2},
+the EKF maintains accurate state estimates despite the
+changes in the manipulated inputs. The liquid level in
+Tank 1 varies between approximately $26$ and $33~\mathrm{cm}$,
+while the level in Tank 2 varies between approximately
+$36$ and $46~\mathrm{cm}$.
+
+The EKF successfully follows these variations, including
+the transients occurring at $200$, $600$ and
+$1000~\mathrm{s}$. The disturbance estimates exhibit
+similar behaviour to the first simulation, indicating
+that the filter can distinguish the effects of the known
+pump flow changes from the stochastic disturbances.
+
+Overall, the simulations demonstrate that the EKF provides
+accurate state estimates over the investigated operating
+range. The use of the nonlinear model and the continuous
+evaluation of the Jacobian allow the filter to account
+for changes in the system dynamics as the operating
+conditions vary.
+
+
+\section{Prediction-error method}
+\label{sec:prediction_error_method}
+
+The prediction-error method is implemented to identify the
+flow distribution coefficients $\gamma_1$ and $\gamma_2$.
+Stochastic simulation data are generated over $20~\mathrm{min}$
+by independently varying the pump flows between $240$, $300$
+and $360~\mathrm{cm^3/s}$ every $60~\mathrm{s}$.
+
+The parameters are estimated by minimizing the approximate
+negative log-likelihood obtained from the EKF innovations,
+
+\begin{equation}
+    \hat{\theta} = \arg\min_{\theta}
+    \frac{1}{2N}\sum_{k=0}^{N-1}
+    \left(
+    \ln\det(S_k) + e_k^T S_k^{-1}e_k
+    \right),
+\end{equation}
+
+where $e_k$ and $S_k$ are the innovation and its covariance,
+respectively. The optimization is performed using
+\texttt{fmincon} in MATLAB.
+
+\FloatBarrier
+\begin{table}[htbp]
+    \centering
+    \caption{Comparison of true and identified parameters.}
+    \label{tab:identified_parameters}
+    \begin{tabular}{ccccc}
+        \hline
+        \rowcolor{blue!15}
+        Parameter & Initial & True & Identified & Relative error [\%] \\
+        \hline
+        $\gamma_1$ & 0.50 & 0.60 & 0.60001 & 0.00147 \\
+        $\gamma_2$ & 0.60 & 0.70 & 0.69975 & 0.03624 \\
+        \hline
+    \end{tabular}
+\end{table}
+\FloatBarrier
+
+The identified parameters are in close agreement with
+the true values, with relative errors below $0.04\%$
+for both coefficients.
+
+\FloatBarrier
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{figures/Problem 12/12.3/123_Independent_validation.png}
+    \caption{Independent validation of the true and identified
+    models for prediction horizons of 4 and 40 seconds.}
+    \label{fig:independent_validation}
+\end{figure}
+\FloatBarrier
+
+
+As shown in \autoref{fig:independent_validation}, the predictions
+of the identified and true models almost coincide for both
+prediction horizons. The identified model achieves RMSE values
+of $0.0485$ and $0.0635~\mathrm{cm}$ for the one-step-ahead
+predictions of Tanks 1 and 2, respectively. For the ten-step-ahead
+predictions, these increase to $0.1685$ and $0.2210~\mathrm{cm}$
+due to the accumulation of uncertainty from the stochastic
+disturbances.
+
+The results demonstrate that the identified model accurately
+reproduces the system dynamics and can be used for the
+subsequent NMPC design.
+
+
+\section{Bound-constrained Nonlinear Model Predictive Control}
+\label{sec:bound_constrained_nmpc}
+
+A bound-constrained nonlinear model predictive controller
+(NMPC) is implemented using the identified nonlinear model
+from the previous section. The prediction horizon is selected
+as $N=60$, corresponding to $240~\mathrm{s}$, with a sampling
+time of $T_s=4~\mathrm{s}$.
+
+The NMPC optimization problem is formulated as
+
+\begin{equation}
+\begin{aligned}
+    \min_{U} \quad
+    & \frac{1}{2}\sum_{j=0}^{N-1}
+    \left(
+    \|z_{k+j+1|k}-r_{k+j+1}\|^2
+    + \|W_u(u_{k+j|k}-u_s)\|^2
+    + \|W_{\Delta u}\Delta u_{k+j|k}\|^2
+    \right)\\
+    \text{subject to} \quad
+    & x_{k+j+1|k} =
+    F(x_{k+j|k},u_{k+j|k},\hat{\theta}),\\
+    & z_{k+j+1|k} = Cx_{k+j+1|k},\\
+    & 0 \leq u_{k+j|k} \leq 500,\\
+    & x_{k|k}=\hat{x}_{k|k}.
+\end{aligned}
+\label{eq:nmpc_optimization}
+\end{equation}
+
+The weighting matrices are selected as $W_u=0.01I_2$
+and $W_{\Delta u}=0.1I_2$, consistent with the previous
+linear MPC formulations. The nonlinear prediction model
+$F$ is obtained by integrating the deterministic drift
+using the fourth-order Runge--Kutta method.
+
+The optimization problem is solved using a single-shooting
+approach with the sequential quadratic programming (SQP)
+algorithm implemented in MATLAB's \texttt{fmincon}.
+
+\FloatBarrier
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{figures/Problem 12/12.4/124_NMPC.png}
+    \caption{Predicted liquid level deviations, optimal pump
+    flows and input changes obtained using the bound-constrained
+    NMPC. The dotted lines indicate the input move constraints
+    from Chapter 9 for comparison.}
+    \label{fig:nmpc_prediction}
+\end{figure}
+\FloatBarrier
+
+The controller is evaluated for a reference change of
+$2~\mathrm{cm}$ in Tank 1, while maintaining Tank 2
+at its nominal level. As shown in \autoref{fig:nmpc_prediction},
+the predicted level in Tank 1 reaches the reference after
+approximately $60~\mathrm{s}$ with minimal overshoot,
+while the deviation in Tank 2 remains below $0.06~\mathrm{cm}$.
+
+The first optimal pump flows are $316.90$ and
+$299.73~\mathrm{cm^3/s}$, respectively. The optimization
+reduces the objective function from $118.89$ to $12.07$
+after 84 iterations, with no violations of the input bounds.
+
+The maximum input change is $16.90~\mathrm{cm^3/s}$,
+exceeding the move limit introduced in Chapter 9.
+This is expected, since the current formulation imposes
+hard constraints only on the pump flow magnitudes,
+while input changes are penalized through the objective
+function.
+
+
+\section{Closed-loop simulations}
+\label{sec:nmpc_closed_loop}
+
+The NMPC is evaluated in closed-loop operation using the
+nonlinear stochastic plant over a simulation period of
+$20~\mathrm{min}$ with a sampling time of $4~\mathrm{s}$.
+The same reference trajectories, stochastic disturbances
+and measurement noise as in Chapter 11 are used to ensure
+a consistent comparison.
+
+At each sampling instant, the EKF estimates the current
+states using the available measurements. The nonlinear
+optimization problem is subsequently solved and only the
+first optimal control input is applied to the plant.
+
+
+\FloatBarrier
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{figures/Problem 12/12.5/125_Closed_loop_NMPC.png}
+    \caption{Closed-loop performance of the NMPC on the
+    nonlinear stochastic plant with a disturbance step
+    in $F_3$ at $t=480~\mathrm{s}$.}
+    \label{fig:nmpc_closed_loop}
+\end{figure}
+\FloatBarrier
+
+As shown in \autoref{fig:nmpc_closed_loop}, the NMPC
+successfully tracks the reference change of $2~\mathrm{cm}$
+in Tank 1, while maintaining Tank 2 close to its nominal
+level. Following the permanent disturbance step at
+$t=480~\mathrm{s}$, the controller compensates by gradually
+reducing the first pump flow. However, a small positive
+tracking offset remains.
+
+When the reference returns to its nominal value at
+$t=900~\mathrm{s}$, the controller rapidly reduces the
+first pump flow, bringing the liquid level back towards
+the desired operating point.
+
+Both pump flows remain within the specified input bounds
+throughout the simulation. The maximum input change is
+$16.99~\mathrm{cm^3/s}$, which is permitted by the
+bound-constrained NMPC formulation.
+
+
+\section{Comparison with linear MPC}
+\label{sec:nmpc_comparison}
+
+The closed-loop performance of the NMPC is compared with
+the linear MPC controllers from Chapter 11 under identical
+simulation conditions. The unconstrained linear MPC based
+on the linearized model from Chapter 5 is selected for
+the direct comparison, since the input bounds of the NMPC
+remain inactive throughout the simulation.
+
+To investigate the influence of disturbance estimation,
+an additional NMPC simulation is performed by augmenting
+the EKF with two random walk disturbance bias states,
+following the approach presented in Section 6.3.
+This allows the estimator to account for permanent changes
+in the disturbance flows.
+
+\FloatBarrier
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{figures/Problem 12/12.6/126_NMPC_Aug.png}
+    \caption{Closed-loop comparison of the linear MPC,
+    NMPC and augmented NMPC in terms of liquid levels,
+    manipulated inputs and cumulative integrated absolute
+    error (IAE).}
+    \label{fig:nmpc_comparison}
+\end{figure}
+\FloatBarrier
+
+As illustrated in \autoref{fig:nmpc_comparison}, all three
+controllers exhibit nearly identical tracking performance
+before the disturbance step at $t=480~\mathrm{s}$.
+Following the disturbance, the original NMPC exhibits
+a larger tracking offset in Tank 1 due to the
+mean-reverting behaviour of the stochastic disturbance
+model.
+
+The introduction of the augmented EKF reduces the IAE
+of Tank 1 from $246.65$ to $211.87~\mathrm{cm\,s}$,
+corresponding to an improvement of $14.1\%$.
+The resulting performance is comparable to the linear
+MPC, which achieves an IAE of $211.07~\mathrm{cm\,s}$.
+For Tank 2, all three controllers exhibit similar tracking
+performance, with IAE values between $82.04$ and
+$83.40~\mathrm{cm\,s}$.
+
+The augmented NMPC requires an average optimization time
+of $1.09~\mathrm{s}$ and a maximum of $1.47~\mathrm{s}$,
+both below the sampling time of $4~\mathrm{s}$.
+
+Overall, the results indicate that the linearized model
+provides a sufficiently accurate representation of the
+nonlinear plant within the investigated operating range.
+The improvement obtained through disturbance augmentation
+suggests that the disturbance estimation strategy has a
+greater influence on tracking performance than the choice
+between linear and nonlinear prediction models under
+the considered operating conditions.
